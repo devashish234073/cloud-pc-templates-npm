@@ -59,6 +59,11 @@ app.post('/api/routes/:id/enable', (req, res) => {
   }
 });
 
+app.post('/api/shutdown', (req, res) => {
+  res.json({ ok: true, message: 'Express backend is shutting down.' });
+  res.on('finish', () => setTimeout(() => shutdown('dashboard'), 100));
+});
+
 app.post('/api/routes/:id/disable', (req, res) => {
   const id = req.params.id;
   if (!routeState.routes[id]) return res.status(404).json({ error: 'Unknown route' });

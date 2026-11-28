@@ -10,6 +10,7 @@ const { getLoginModes } = require('./handlers/loginModes');
 const { aiChat } = require('./handlers/chat');
 const { launchWebsite } = require('./handlers/launch');
 const { listAgents, getAgentDetails, startAllOnAgents, startVectorDb } = require('./handlers/agents');
+const { startBackendServer } = require('./handlers/backend');
 
 // Command tree structure
 const commandTree = {
@@ -27,6 +28,10 @@ const commandTree = {
           health: {
             description: 'Check available login mode ports',
             handler: checkLoginHealth
+          },
+          runBackend: {
+            description: 'Start the unified Express backend',
+            handler: startBackendServer
           },
           loginMode: {
             description: 'Specify login mode',
@@ -65,6 +70,7 @@ function help() {
   console.log('');
   console.log('AI Commands:');
   console.log('  npx cloud-pc-templates ai login health');
+  console.log('  npx cloud-pc-templates ai login runBackend');
   getLoginModes().forEach((loginMode) => {
     console.log(`  npx cloud-pc-templates ai login loginMode ${loginMode.mode}`);
   });
@@ -77,6 +83,7 @@ function help() {
   console.log('  npx cloud-pc-templates ai agents startAllOn android               Download and start all agents (Termux/Android)');
   console.log('  npx cloud-pc-templates ai agents startAllOn docker                Start all agents via Docker container');
   console.log('  npx cloud-pc-templates ai agents startVectorDb                    Download and start the VectorDB server');
+  console.log('  npx cloud-pc-templates ai login runBackend                               Run the AI service');
 }
 
 function buildLoginModeSubcommands() {

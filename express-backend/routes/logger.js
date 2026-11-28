@@ -7,8 +7,22 @@ function initialize() {
   if (!fs.existsSync(logFile)) fs.writeFileSync(logFile, '', { encoding: 'utf8' });
 }
 
-function append(entry) {
-  const line = `${JSON.stringify({ ...entry, timestamp: new Date().toISOString() })}\n`;
+function formatDateTime(date = new Date()) {
+  return date.toISOString().replace('T', ' ').replace('Z', ' UTC');
+}
+
+function formatPayload(value) {
+  if (value === undefined || value === null) return 'null';
+  if (typeof value === 'string') return value;
+  try {
+    return JSON.stringify(value, null, 2);
+  } catch {
+    return String(value);
+  }
+}
+
+function append(label, value) {
+  const line = `[${formatDateTime()}] ${label} ${formatPayload(value)}\n`;
   fs.appendFile(logFile, line, error => {
     if (error) console.error('Could not write LLM log:', error.message);
   });
@@ -27,10 +41,11 @@ function captureLlmTraffic(req, res, next) {
 
   if (!isChatCall) return next();
 
-  const provider = req.originalUrl.split('/').filter(Boolean)[0] || 'unknown';
   const chunks = [];
   const originalWrite = res.write.bind(res);
   const originalEnd = res.end.bind(res);
+
+  append('Request', req.body);
 
   res.write = (chunk, encoding, callback) => {
     if (typeof encoding === 'function') {
@@ -56,14 +71,7 @@ function captureLlmTraffic(req, res, next) {
   };
 
   res.once('finish', () => {
-    append({
-      provider,
-      method: req.method,
-      path: req.originalUrl,
-      request: req.body,
-      status: res.statusCode,
-      response: chunks.length ? chunks.join('') : undefined
-    });
+    append('Response', chunks.length ? chunks.join('') : 'No response body');
   });
 
   next();

@@ -51,8 +51,14 @@ The CLI first checks `http://localhost:3000/health` for the unified Express back
 ```bash
 npm start
 ```
+or
+```bash
+npx cloud-pc-templates ai login runBackend
+```
 
-When the Express backend is running, login and chat commands prefer it instead of starting or downloading separate Marketplace proxy services.
+When the Express backend is running, login and chat commands prefer it instead of running the Marketplace proxy services which each runs on distict ports.
+
+Also this mode is more user friendly as a ui to enable each login mode is running at http://localhost:3000
 
 - Login activates the matching route through `POST /api/routes/:id/enable`.
 - DeepSeek, Hugging Face, Ollama Cloud, and Sarvam require API keys; the CLI prompts for the key with masked input and enables the route.

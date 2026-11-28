@@ -117,6 +117,9 @@ async function shutdownServer() {
     const response = await fetch('/api/shutdown', { method: 'POST' });
     const data = await response.json();
     document.getElementById('message').textContent = data.message || 'Express server is shutting down.';
+    setTimeout(()=>{
+      window.location.reload();
+    },6000);
   } catch (error) {
     document.getElementById('message').textContent = 'Express server shutdown requested.';
   }

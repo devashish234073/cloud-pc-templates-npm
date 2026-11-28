@@ -2,6 +2,7 @@ const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 const { fetchFromGithub } = require('./github');
+const { checkUnifiedBackendHealth, enableUnifiedRoute } = require('./loginModes');
 
 const OLLAMA_PORT = 11434;
 const PROXY_PORT = 3005;
@@ -98,6 +99,20 @@ function checkProxyHealth(endpoint) {
 
 // Function to check and login to Ollama Local
 async function checkAndLoginOllamaLocal() {
+  try {
+    if (await checkUnifiedBackendHealth()) {
+      const result = await enableUnifiedRoute('ollamalocal');
+      const isOllamaRunning = await checkOllamaHealth();
+      console.log(result.alreadyEnabled ? '✓ Already logged in' : '✓ Logged in');
+      console.log('  - Unified Express backend: http://localhost:3000/ollamaoffline');
+      if (!isOllamaRunning) console.warn('⚠️  Ollama is not running on localhost:11434');
+      return;
+    }
+  } catch (error) {
+    console.error(`Unified backend login failed: ${error.message}`);
+    return;
+  }
+  
   try {
     console.log('🔍 Checking if Ollama is running...');
     const isOllamaRunning = await checkOllamaHealth();

@@ -31,6 +31,15 @@ app.use('/sarvam', require('./routes/sarvam'));
 app.use('/ollama', require('./routes/ollama'));
 app.use('/ollamaoffline', require('./routes/ollamaoffline'));
 
+app.get(['/health', '/healthcheck', '/api/health'], (req, res) => {
+  res.json({
+    status: 'UP',
+    service: 'express-backend',
+    uptimeSeconds: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.get('/api/routes/status', (req, res) => {
   res.json({ routes: routeState.getAllStatus() });
 });

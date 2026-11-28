@@ -2,6 +2,7 @@ const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 const { fetchFromGithub } = require('./github');
+const { checkUnifiedBackendHealth, enableUnifiedRoute } = require('./loginModes');
 
 const PROXY_PORT = 3003;
 
@@ -128,6 +129,18 @@ async function downloadAndRunProxy(endpoint) {
 
 // Function to check and login to Hugging Face
 async function checkAndLoginHuggingFace() {
+  try {
+    if (await checkUnifiedBackendHealth()) {
+      const result = await enableUnifiedRoute('huggingface');
+      console.log(result.alreadyEnabled ? '✓ Already logged in' : '✓ Logged in');
+      console.log('  - Unified Express backend: http://localhost:3000/huggingface');
+      return;
+    }
+  } catch (error) {
+    console.error(`Unified backend login failed: ${error.message}`);
+    return;
+  }
+  
   const endpoint = `http://localhost:${PROXY_PORT}/health`;
   
   try {

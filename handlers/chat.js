@@ -1,6 +1,6 @@
 const http = require('http');
 const readline = require('readline');
-const { getEndpoint, getLoginMode, getLoginModes } = require('./loginModes');
+const { getEndpoint, getLoginModes, resolveLoginMode } = require('./loginModes');
 
 const EXIT_COMMANDS = new Set(['quit', 'exit', 'bye', 'done']);
 
@@ -69,7 +69,7 @@ function showLoginModes() {
 }
 
 async function listModelsForLoginMode(loginModeName) {
-  const loginMode = getLoginMode(loginModeName);
+  const loginMode = await resolveLoginMode(loginModeName);
 
   if (!loginMode) {
     return false;
@@ -337,7 +337,7 @@ async function aiChat(remainingArgs) {
   }
 
   const loginModeName = remainingArgs[0];
-  const loginMode = getLoginMode(loginModeName);
+  const loginMode = await resolveLoginMode(loginModeName);
 
   if (!loginMode) {
     console.error(`Error: "${loginModeName}" is not a valid login mode.`);

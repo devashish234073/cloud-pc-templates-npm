@@ -2,6 +2,7 @@ const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 const { fetchFromGithub } = require('./github');
+const { checkUnifiedBackendHealth, enableUnifiedRoute } = require('./loginModes');
 
 function promptForApiKey() {
   return new Promise((resolve) => {
@@ -71,6 +72,18 @@ async function downloadAndRunProxy(endpoint) {
 }
 
 async function checkAndLoginDeepSeek() {
+  try {
+    if (await checkUnifiedBackendHealth()) {
+      const result = await enableUnifiedRoute('deepseek');
+      console.log(result.alreadyEnabled ? '✓ Already logged in' : '✓ Logged in');
+      console.log('  - Unified Express backend: http://localhost:3000/deepseek');
+      return;
+    }
+  } catch (error) {
+    console.error(`Unified backend login failed: ${error.message}`);
+    return;
+  }
+
   const endpoint = 'http://localhost:3006/health';
   try {
     const isHealthy = await checkHealthEndpoint(endpoint);

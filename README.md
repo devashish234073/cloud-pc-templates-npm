@@ -44,6 +44,33 @@ This command will open `https://cloud-pc-templates.com` in your browser.
 
 The AI module provides login functionality for different cloud providers.
 
+##### Unified Express Backend
+
+The CLI first checks `http://localhost:3000/health` for the unified Express backend:
+
+```bash
+npm start
+```
+
+When the Express backend is running, login and chat commands prefer it instead of starting or downloading separate Marketplace proxy services.
+
+- Login activates the matching route through `POST /api/routes/:id/enable`.
+- DeepSeek, Hugging Face, Ollama Cloud, and Sarvam require API keys; the CLI prompts for the key with masked input and enables the route.
+- Ollama Local does not require an API key and enables the `ollamaoffline` route.
+- API keys may also be supplied through the Express dashboard or environment variables.
+- Chat model discovery and chat completions use the unified route prefixes on port `3000`.
+- If the unified backend is unavailable, the CLI falls back to the existing separate Marketplace proxy ports.
+
+Unified route mapping:
+
+| Login mode | Unified route | Models endpoint | Chat endpoint |
+|---|---|---|---|
+| `huggingface` | `/huggingface` | `/huggingface/v1/models` | `/huggingface/v1/chat/completions` |
+| `ollamacloud` | `/ollama` | `/ollama/v1/models` | `/ollama/v1/chat/completions` |
+| `ollamalocal` | `/ollamaoffline` | `/ollamaoffline/v1/models` | `/ollamaoffline/v1/chat/completions` |
+| `deepseek` | `/deepseek` | `/deepseek/v1/models` | `/deepseek/v1/chat/completions` |
+| `sarvam` | `/sarvam` | `/sarvam/v1/models` | `/sarvam/v1/chat/completions` |
+
 ##### Login Health
 
 Check which login mode proxy ports are currently available:
@@ -52,27 +79,24 @@ npx cloud-pc-templates ai login health
 ```
 
 **What it does:**
-1. Checks the health endpoints for all supported login modes without starting any proxy or prompting for API keys.
-2. Shows whether each login mode is available on localhost.
+1. Checks `http://localhost:3000/health` to detect the unified Express backend.
+2. When the backend is available, checks each unified route health prefix on port `3000`.
+3. When the backend is unavailable, checks the existing Marketplace proxy ports.
+4. Displays the endpoint status without starting a proxy or prompting for API keys.
 
-**Ports checked:**
+**Unified ports and paths:**
+- Hugging Face: `http://localhost:3000/huggingface/health`
+- Ollama Cloud: `http://localhost:3000/ollama/health`
+- Ollama Local: `http://localhost:3000/ollamaoffline/health`
+- DeepSeek: `http://localhost:3000/deepseek/health`
+- Sarvam: `http://localhost:3000/sarvam/health`
+
+**Marketplace fallback ports:**
 - Hugging Face: `http://localhost:3003/health`
 - Ollama Cloud: `http://localhost:3004/health`
 - Ollama Local: `http://localhost:3005/health`
-
-**Example:**
-```bash
-$ npx cloud-pc-templates ai login health
-AI login health
-
-+-------------+---------------+--------------------+------------------------------+
-| Mode        | Status        | Description        | Health Endpoint              |
-+-------------+---------------+--------------------+------------------------------+
-| huggingface | ✓ available   | Hugging Face proxy | http://localhost:3003/health |
-| ollamacloud | ✗ unavailable | Ollama Cloud proxy | http://localhost:3004/health |
-| ollamalocal | ✗ unavailable | Ollama Local proxy | http://localhost:3005/health |
-+-------------+---------------+--------------------+------------------------------+
-```
+- DeepSeek: `http://localhost:3006/health`
+- Sarvam: `http://localhost:3007/health`
 
 ##### Ollama Cloud Login
 
@@ -82,9 +106,18 @@ npx cloud-pc-templates ai login loginMode ollamacloud
 ```
 
 **What it does:**
-1. Runs a wrapper service at `http://localhost:3004/health` which is an interface to ollama cloud models, it requires ollama api key.
+1. If port `3000` is healthy, activates `/ollama` in the unified Express backend and prompts only if no API key is configured.
+2. If port `3000` is unavailable, starts or checks the Ollama Cloud Marketplace proxy on port `3004`.
 
-**Example:**
+**Unified backend example:**
+```bash
+$ npx cloud-pc-templates ai login loginMode ollamacloud
+Enter Ollama Cloud API Key: **************************
+✓ Logged in
+  - Unified Express backend: http://localhost:3000/ollama
+```
+
+**Marketplace fallback example:**
 ```bash
 $ npx cloud-pc-templates ai login loginMode ollamacloud
 Enter API Key: **************************
@@ -320,16 +353,20 @@ The launch command works on:
 
 ### Health Check System
 The login commands include automatic health checking:
-- `ai login health` checks Hugging Face, Ollama Cloud, and Ollama Local proxy ports
-- Login commands validate the proxy server before completing login
+- `ai login health` first checks `http://localhost:3000/health` for the unified Express backend
+- When unified, it checks `/huggingface`, `/ollama`, `/ollamaoffline`, `/deepseek`, and `/sarvam` route health
+- When unavailable, it checks the Marketplace proxy ports 3003 through 3007
+- Login commands enable unified routes or validate the fallback proxy server before completing login
+- API-key routes prompt with masked input when the unified route or fallback proxy needs a key
 - Endpoint information is printed for debugging
-- Proxy process output is shown when a login command starts a service
+- Proxy process output is shown when a login command starts a fallback service
 
 ### Chat Model Discovery
-The chat command discovers models through the active login mode proxies:
+The chat command discovers models through the active login mode proxy:
 - `ai chat` lists supported login modes from the shared login mode configuration
-- `ai chat <loginmode>` reads `http://localhost:<port>/v1/models`
-- `ai chat <loginmode> <model-name>` validates the model and sends questions to `http://localhost:<port>/v1/chat/completions`
+- When port `3000` is healthy, model discovery and completion use the corresponding `/huggingface`, `/ollama`, `/ollamaoffline`, `/deepseek`, or `/sarvam` prefix
+- When port `3000` is unavailable, `ai chat <loginmode>` reads `http://localhost:<fallback-port>/v1/models`
+- `ai chat <loginmode> <model-name>` validates the model and sends questions to the active mode's `/v1/chat/completions` endpoint
 
 ### Intelligent Command Discovery
 The CLI provides helpful feedback when commands are incomplete:

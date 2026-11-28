@@ -1,5 +1,5 @@
 const http = require('http');
-const { getEndpoint, getLoginModes } = require('./loginModes');
+const { getEndpoint, getLoginModes, resolveLoginMode } = require('./loginModes');
 const { colorize } = require('../utils/terminalUtils');
 
 function checkHttpHealth({ port, healthPath }, timeoutMs = 1500) {
@@ -89,10 +89,13 @@ async function checkLoginHealth() {
   console.log('');
 
   const results = await Promise.all(
-    getLoginModes().map(async (loginMode) => ({
-      ...loginMode,
-      available: await checkHttpHealth(loginMode)
-    }))
+    getLoginModes().map(async (loginMode) => {
+      const resolvedMode = await resolveLoginMode(loginMode.mode);
+      return {
+        ...resolvedMode,
+        available: await checkHttpHealth(resolvedMode)
+      };
+    })
   );
 
   printHealthTable(results);

@@ -2,6 +2,7 @@ const http = require('http');
 const https = require('https');
 const { spawn } = require('child_process');
 const { fetchFromGithub } = require('./github');
+const { checkUnifiedBackendHealth, enableUnifiedRoute } = require('./loginModes');
 
 // Function to get masked API key input
 function promptForApiKey() {
@@ -127,6 +128,18 @@ async function downloadAndRunProxy(endpoint) {
 
 // Function to check and login to Ollama Cloud
 async function checkAndLoginOllamaCloud() {
+  try {
+    if (await checkUnifiedBackendHealth()) {
+      const result = await enableUnifiedRoute('ollamacloud');
+      console.log(result.alreadyEnabled ? '✓ Already logged in' : '✓ Logged in');
+      console.log('  - Unified Express backend: http://localhost:3000/ollama');
+      return;
+    }
+  } catch (error) {
+    console.error(`Unified backend login failed: ${error.message}`);
+    return;
+  }
+
   const endpoint = 'http://localhost:3004/health';
   
   try {

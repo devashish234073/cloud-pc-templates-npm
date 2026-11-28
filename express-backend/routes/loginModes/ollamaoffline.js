@@ -1,7 +1,7 @@
 const express = require('express');
 const http = require('http');
 const { exec } = require('child_process');
-const { requireEnabled } = require('./routeState');
+const { requireEnabled } = require('../routeState');
 
 const router = express.Router();
 router.use(requireEnabled('ollamaoffline'));

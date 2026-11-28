@@ -25,11 +25,11 @@ app.use((req, res, next) => {
 
 app.use(llmLogger.captureLlmTraffic);
 
-app.use('/deepseek', require('./routes/deepseek'));
-app.use('/huggingface', require('./routes/huggingface'));
-app.use('/sarvam', require('./routes/sarvam'));
-app.use('/ollama', require('./routes/ollama'));
-app.use('/ollamaoffline', require('./routes/ollamaoffline'));
+app.use('/deepseek', require('./routes/loginModes/deepseek'));
+app.use('/huggingface', require('./routes/loginModes/huggingface'));
+app.use('/sarvam', require('./routes/loginModes/sarvam'));
+app.use('/ollama', require('./routes/loginModes/ollama'));
+app.use('/ollamaoffline', require('./routes/loginModes/ollamaoffline'));
 
 app.get(['/health', '/healthcheck', '/api/health'], (req, res) => {
   res.json({

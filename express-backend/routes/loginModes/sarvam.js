@@ -1,6 +1,6 @@
 const express = require('express');
 const https = require('https');
-const { routes, requireEnabled } = require('./routeState');
+const { routes, requireEnabled } = require('../routeState');
 
 const router = express.Router();
 router.use(requireEnabled('sarvam'));

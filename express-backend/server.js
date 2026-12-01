@@ -25,6 +25,11 @@ app.use((req, res, next) => {
 
 app.use(llmLogger.captureLlmTraffic);
 
+/*app.use(["/health", "/:route/v1/models"], (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});*/
+
 app.use('/deepseek', require('./routes/loginModes/deepseek'));
 app.use('/huggingface', require('./routes/loginModes/huggingface'));
 app.use('/sarvam', require('./routes/loginModes/sarvam'));

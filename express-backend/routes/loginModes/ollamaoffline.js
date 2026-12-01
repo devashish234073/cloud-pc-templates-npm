@@ -17,7 +17,7 @@ function localRequest(upstreamPath, body) {
 }
 
 router.get('/v1/models', (req, res, next) => {
-  exec('ollama list', (error, stdout) => {
+  exec('ollama list', {windowsHide: true}, (error, stdout) => {
     if (error) return next(error);
     const data = stdout.split('\n').slice(1).map(line => line.trim()).filter(Boolean).map(line => line.split(/\s{2,}/)[0]).filter(Boolean).filter(name => name !== '-').map(name => ({ id: name, object: 'model', owned_by: 'ollama' }));
     res.json({ object: 'list', data });

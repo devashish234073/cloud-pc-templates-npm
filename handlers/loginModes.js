@@ -7,6 +7,7 @@ const UNIFIED_BACKEND = {
 
 const UNIFIED_ROUTE_IDS = {
   huggingface: 'huggingface',
+  gemini: 'gemini',
   ollamacloud: 'ollama',
   ollamalocal: 'ollamaoffline',
   deepseek: 'deepseek',
@@ -58,6 +59,15 @@ const LOGIN_MODES = [
     chatPath: '/v1/chat/completions',
     description: 'Sarvam proxy',
     loginDescription: 'Connect to Sarvam'
+  },
+  {
+    mode: 'gemini',
+    port: 3008,
+    healthPath: '/health',
+    modelsPath: '/v1/models',
+    chatPath: '/v1/chat/completions',
+    description: 'Google Gemini proxy',
+    loginDescription: 'Connect to Google Gemini'
   }
 ];
 
@@ -182,7 +192,8 @@ async function enableUnifiedRoute(mode) {
       huggingface: 'Hugging Face',
       ollamacloud: 'Ollama Cloud',
       deepseek: 'DeepSeek',
-      sarvam: 'Sarvam'
+      sarvam: 'Sarvam',
+      gemini: 'Google Gemini'
     };
     apiKey = await promptForApiKey(labels[mode] || mode);
     if (!apiKey.trim()) throw new Error(`API key is required for ${route.name}`);

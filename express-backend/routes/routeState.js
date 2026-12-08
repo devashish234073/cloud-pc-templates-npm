@@ -1,6 +1,7 @@
 const routes = {
   deepseek: { name: 'DeepSeek', enabled: false, requiresApiKey: true, apiKey: null, apiKeyEnv: 'DEEPSEEK_API_KEY' },
   huggingface: { name: 'Hugging Face', enabled: false, requiresApiKey: true, apiKey: null, apiKeyEnv: 'HF_TOKEN' },
+  gemini: { name: 'Google Gemini', enabled: false, requiresApiKey: true, apiKey: null, apiKeyEnv: 'GEMINI_API_KEY' },
   sarvam: { name: 'Sarvam', enabled: false, requiresApiKey: true, apiKey: null, apiKeyEnv: 'SARVAM_API_KEY' },
   ollama: { name: 'Ollama Cloud', enabled: false, requiresApiKey: true, apiKey: null, apiKeyEnv: 'OLLAMA_API_KEY' },
   ollamaoffline: { name: 'Ollama Local', enabled: false, requiresApiKey: false, apiKey: null, apiKeyEnv: null }
@@ -10,6 +11,10 @@ for (const [id, route] of Object.entries(routes)) {
   if (route.requiresApiKey && route.apiKeyEnv && process.env[route.apiKeyEnv]) {
     route.apiKey = process.env[route.apiKeyEnv];
   }
+}
+
+if (!routes.gemini.apiKey && process.env.GOOGLE_API_KEY) {
+  routes.gemini.apiKey = process.env.GOOGLE_API_KEY;
 }
 
 function enable(id, apiKey) {

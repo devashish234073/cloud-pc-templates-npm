@@ -31,6 +31,7 @@ app.use(llmLogger.captureLlmTraffic);
 });*/
 
 app.use('/deepseek', require('./routes/loginModes/deepseek'));
+app.use('/gemini', require('./routes/loginModes/gemini'));
 app.use('/huggingface', require('./routes/loginModes/huggingface'));
 app.use('/sarvam', require('./routes/loginModes/sarvam'));
 app.use('/ollama', require('./routes/loginModes/ollama'));

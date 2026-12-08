@@ -61,7 +61,7 @@ When the Express backend is running, login and chat commands prefer it instead o
 Also this mode is more user friendly as a ui to enable each login mode is running at http://localhost:3000
 
 - Login activates the matching route through `POST /api/routes/:id/enable`.
-- DeepSeek, Hugging Face, Ollama Cloud, and Sarvam require API keys; the CLI prompts for the key with masked input and enables the route.
+- DeepSeek, Hugging Face, Google Gemini, Ollama Cloud, and Sarvam require API keys; the CLI prompts for the key with masked input and enables the route.
 - Ollama Local does not require an API key and enables the `ollamaoffline` route.
 - API keys may also be supplied through the Express dashboard or environment variables.
 - Chat model discovery and chat completions use the unified route prefixes on port `3000`.
@@ -76,6 +76,7 @@ Unified route mapping:
 | `ollamalocal` | `/ollamaoffline` | `/ollamaoffline/v1/models` | `/ollamaoffline/v1/chat/completions` |
 | `deepseek` | `/deepseek` | `/deepseek/v1/models` | `/deepseek/v1/chat/completions` |
 | `sarvam` | `/sarvam` | `/sarvam/v1/models` | `/sarvam/v1/chat/completions` |
+| `gemini` | `/gemini` | `/gemini/v1/models` | `/gemini/v1/chat/completions` |
 
 ##### Login Health
 
@@ -96,6 +97,7 @@ npx cloud-pc-templates ai login health
 - Ollama Local: `http://localhost:3000/ollamaoffline/health`
 - DeepSeek: `http://localhost:3000/deepseek/health`
 - Sarvam: `http://localhost:3000/sarvam/health`
+- Google Gemini: `http://localhost:3000/gemini/health`
 
 **Marketplace fallback ports:**
 - Hugging Face: `http://localhost:3003/health`
@@ -103,6 +105,7 @@ npx cloud-pc-templates ai login health
 - Ollama Local: `http://localhost:3005/health`
 - DeepSeek: `http://localhost:3006/health`
 - Sarvam: `http://localhost:3007/health`
+- Google Gemini: `http://localhost:3008/health`
 
 ##### Ollama Cloud Login
 
@@ -176,6 +179,21 @@ Enter Hugging Face API Key: ****************************
 ✓ Logged in
   - Endpoint checked: http://localhost:3003/health
 ```
+
+##### Google Gemini Login
+
+Connect to Google Gemini:
+```bash
+npx cloud-pc-templates ai login loginMode gemini
+```
+
+The unified route uses `GEMINI_API_KEY` or `GOOGLE_API_KEY` when configured in the environment. Otherwise, the CLI prompts for the key and enables `/gemini`.
+
+Gemini chat requests are OpenAI-compatible at the SDK-facing endpoint:
+```text
+/gemini/v1/chat/completions
+```
+The route translates OpenAI messages, temperature, top-p, stop, and token settings into Gemini `contents`, `systemInstruction`, and `generationConfig` payload fields.
 
 #### AI Chat
 
@@ -330,7 +348,6 @@ Available options for: npx cloud-pc-templates ai login loginMode
   ollamacloud         - Connect to Ollama Cloud
   ollamalocal         - Connect to Ollama Local
 ```
-
 ## Architecture
 
 The project follows a modular handler-based architecture:
@@ -398,7 +415,17 @@ Each handler is a separate module that can be:
 - Extended with new features
 - Reused in other projects
 
-## NPM Script
+### Quick Verification
+
+Run the unit test suite before and after changes:
+
+```bash
+npm test
+```
+
+The suite covers login-mode mappings and fallback ports, provider route health and disabled-route behavior, API-key and local-route state, Sarvam model discovery, Ollama web-search validation, OpenAI-compatible model parsing, Gemini payload transformation, and Gemini response extraction.
+
+### NPM Script
 
 The project is configured with a binary entrypoint in `package.json`:
 

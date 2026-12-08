@@ -5,6 +5,7 @@ const { checkAndLoginOllamaLocal } = require('./handlers/ollamalocal');
 const { checkAndLoginHuggingFace } = require('./handlers/huggingface');
 const { checkAndLoginDeepSeek } = require('./handlers/deepseek');
 const { checkAndLoginSarvam } = require('./handlers/sarvam');
+const { checkAndLoginGemini } = require('./handlers/gemini');
 const { checkLoginHealth } = require('./handlers/loginHealth');
 const { getLoginModes } = require('./handlers/loginModes');
 const { aiChat } = require('./handlers/chat');
@@ -114,6 +115,8 @@ async function aiLogin(mode) {
     await checkAndLoginDeepSeek();
   } else if (mode === 'sarvam') {
     await checkAndLoginSarvam();
+  } else if (mode === 'gemini') {
+    await checkAndLoginGemini();
   }
 }
 

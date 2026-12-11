@@ -22,10 +22,18 @@
     .health-up { background:#173d2d; color:var(--on); } .health-down { background:#4b2027; color:var(--off); }
     .test { background:#22a06b; color:white; margin-left:6px; } .test[hidden] { display:none; }
     dialog { width:min(760px, calc(100vw - 32px)); height:min(720px, calc(100vh - 32px)); border:1px solid var(--line); border-radius:14px; padding:0; background:#111827; color:white; }
-    dialog::backdrop { background:rgba(3,7,18,.78); } .dialog-head { height:48px; display:flex; align-items:center; justify-content:flex-end; padding:8px 10px; border-bottom:1px solid var(--line); }
-    .close { background:#343e56; color:white; } iframe { width:100%; height:calc(100% - 48px); border:0; background:#111827; }
+    dialog::backdrop { background:rgba(3,7,18,.78); } .dialog-head { height:48px; display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:8px 10px; border-bottom:1px solid var(--line); }
+    .close { background:#343e56; color:white; } .render-log { background:#3a78ff; color:white; } iframe { width:100%; height:calc(100% - 48px); border:0; background:#111827; }
     .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
     .show-log { background:#343e56; color:#dfe6f7; } .toolbar-actions { display:flex; gap:8px; } .shutdown { background:#ff6b72; color:#111827; } #logContent { margin:0; padding:16px; height:calc(100% - 48px); overflow:auto; white-space:pre-wrap; word-break:break-word; font-family:monospace; font-size:12px; background:#0d1425; color:#dfe6f7; }
+    #logDialog { width:min(1100px, calc(100vw - 32px)); }
+    #logTableWrap { height:calc(100% - 48px); overflow:auto; background:#0d1425; }
+    #logTable { width:100%; table-layout:fixed; border-collapse:collapse; }
+    #logTable th, #logTable td { padding:12px; border-bottom:1px solid var(--line); vertical-align:top; text-align:left; }
+    #logTable th { position:sticky; top:0; z-index:1; background:#151d31; }
+    #logTable th:nth-child(1) { width:190px; } #logTable th:nth-child(2) { width:100px; }
+    #logTable td { white-space:pre-wrap; word-break:break-word; font-family:monospace; font-size:12px; }
+    .log-kind-request { color:#86aaff; } .log-kind-response { color:#35d07f; }
   </style>
 </head>
 <body><main>
@@ -45,8 +53,17 @@
   <iframe id="testFrame" title="Proxy route tester"></iframe>
 </dialog>
 <dialog id="logDialog">
-  <div class="dialog-head"><button class="close" type="button" onclick="closeLog()">Close</button></div>
+  <div class="dialog-head">
+    <button class="render-log" type="button" onclick="toggleRenderedLog()">View Raw</button>
+    <button class="close" type="button" onclick="closeLog()">Close</button>
+  </div>
   <pre id="logContent">Loading...</pre>
+  <div id="logTableWrap" hidden>
+    <table id="logTable">
+      <thead><tr><th>Date and time</th><th>Type</th><th>Content</th></tr></thead>
+      <tbody id="logTableBody"></tbody>
+    </table>
+  </div>
 </dialog>
 <script>
 async function getHealth(id, enabled) {
@@ -96,16 +113,157 @@ function openTest(id, name) {
 function closeTest() {
   document.getElementById('testDialog').close();
 }
+let rawLogText = '';
+let logRendered = false;
+
+function parseLogEntries(text) {
+  const entries = [];
+  const marker = /^\[(.*?)\]\s+(Request|Response)\s*/gm;
+  let match;
+  let current = null;
+
+  while ((match = marker.exec(text)) !== null) {
+    if (current) {
+      current.payload = text.slice(current.payloadStart, match.index).trim();
+      entries.push(current);
+    }
+    current = {
+      timestamp: match[1],
+      kind: match[2],
+      payloadStart: marker.lastIndex
+    };
+  }
+
+  if (current) {
+    current.payload = text.slice(current.payloadStart).trim();
+    entries.push(current);
+  }
+  return entries;
+}
+
+function parseJson(text) {
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+function renderRequest(payload) {
+  const data = parseJson(payload);
+  if (!data) return payload;
+
+  const lines = [];
+  if (data.model) lines.push(`Model: ${data.model}`);
+  if (Array.isArray(data.messages)) {
+    for (const message of data.messages) {
+      lines.push(`${String(message.role || 'message').toUpperCase()}:`);
+      lines.push(typeof message.content === 'string' ? message.content : JSON.stringify(message.content, null, 2));
+      lines.push('');
+    }
+  } else {
+    lines.push(JSON.stringify(data, null, 2));
+  }
+  return lines.join('\n').trim();
+}
+
+function extractStreamedResponse(payload) {
+  const content = [];
+  const lines = payload.split(/\r?\n/);
+
+  for (let line of lines) {
+    line = line.trim();
+    if (!line) continue;
+    if (line.startsWith('data:')) line = line.slice(5).trim();
+    if (!line || line === '[DONE]') continue;
+
+    const data = parseJson(line);
+    if (data && Array.isArray(data.choices)) {
+      for (const choice of data.choices) {
+        const text = choice.delta?.content ?? choice.text;
+        if (typeof text === 'string') content.push(text);
+      }
+    } else if (data && typeof data.content === 'string') {
+      content.push(data.content);
+    }
+  }
+
+  if (content.length) return content.join('');
+
+  const data = parseJson(payload);
+  if (typeof data?.content === 'string') return data.content;
+  if (typeof data?.choices?.[0]?.message?.content === 'string') return data.choices[0].message.content;
+  return payload.replace(/^data:\s*/gm, '').replace(/\[DONE\]\s*$/, '').trim();
+}
+
+function renderLogTable() {
+  const entries = parseLogEntries(rawLogText);
+  const body = document.getElementById('logTableBody');
+  body.replaceChildren();
+
+  if (!entries.length) {
+    const row = document.body.ownerDocument.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 3;
+    cell.textContent = 'No LLM requests have been logged yet.';
+    row.appendChild(cell);
+    body.appendChild(row);
+    return;
+  }
+
+  for (const entry of entries) {
+    const row = document.createElement('tr');
+    const dateCell = document.createElement('td');
+    const typeCell = document.createElement('td');
+    const contentCell = document.createElement('td');
+
+    dateCell.textContent = entry.timestamp;
+    typeCell.textContent = entry.kind === 'Request' ? 'Request' : 'Response';
+    typeCell.className = entry.kind === 'Request' ? 'log-kind-request' : 'log-kind-response';
+    contentCell.textContent = entry.kind === 'Request'
+      ? renderRequest(entry.payload)
+      : extractStreamedResponse(entry.payload);
+
+    row.append(dateCell, typeCell, contentCell);
+    body.appendChild(row);
+  }
+}
+
+function toggleRenderedLog() {
+  const button = document.querySelector('#logDialog .render-log');
+  const raw = document.getElementById('logContent');
+  const tableWrap = document.getElementById('logTableWrap');
+  logRendered = !logRendered;
+
+  if (logRendered) {
+    renderLogTable();
+    raw.hidden = true;
+    tableWrap.hidden = false;
+    button.textContent = 'View Raw';
+  } else {
+    raw.hidden = false;
+    tableWrap.hidden = true;
+    button.textContent = 'View Rendered';
+  }
+}
+
 async function showLog() {
   const dialog = document.getElementById('logDialog');
   const content = document.getElementById('logContent');
+  const tableWrap = document.getElementById('logTableWrap');
+  const button = document.querySelector('#logDialog .render-log');
+  rawLogText = '';
+  logRendered = true;
+  content.hidden = true;
+  tableWrap.hidden = false;
   content.textContent = 'Loading...';
+  button.textContent = 'View Raw';
   dialog.showModal();
   try {
     const response = await fetch('/api/log', { cache: 'no-store' });
-    content.textContent = await response.text() || 'No LLM requests have been logged yet.';
+    rawLogText = await response.text();
+    content.textContent = rawLogText || 'No LLM requests have been logged yet.';
+    renderLogTable();
   } catch (error) {
+    rawLogText = '';
     content.textContent = `Could not load log: ${error.message}`;
+    renderLogTable();
   }
 }
 function closeLog() {

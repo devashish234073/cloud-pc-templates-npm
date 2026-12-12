@@ -1,14 +1,13 @@
 const path = require('path');
 const express = require('express');
+const http = require('http');
 const routeState = require('./routes/routeState');
 const llmLogger = require('./routes/logger');
-const fs = require('fs');
 
 llmLogger.initialize();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const pidFile = path.join(__dirname, '.server.pid');
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '20mb' }));
@@ -89,12 +88,81 @@ app.use((error, req, res, next) => {
 
 app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
 
-const server = app.listen(PORT, () => {
-  fs.writeFileSync(pidFile, String(process.pid));
-  console.log(`Cloud PC Templates server running at http://localhost:${PORT}`);
-  console.log('All routes start OFF. Use / or /api/routes/status to manage them.');
-  console.log('Press Ctrl+C or run npm run stop to stop the server.');
-});
+function inspectPort(timeoutMs = 500) {
+  return new Promise((resolve) => {
+    const request = http.request({
+      hostname: 'localhost',
+      port: PORT,
+      path: '/health',
+      method: 'GET',
+      timeout: timeoutMs
+    }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => {
+        let health = null;
+        try { health = body ? JSON.parse(body) : null; } catch {}
+
+        if (
+          response.statusCode === 200 &&
+          health?.status === 'UP' &&
+          health?.service === 'express-backend'
+        ) {
+          resolve('healthy');
+          return;
+        }
+
+        resolve('occupied');
+      });
+    });
+
+    request.on('timeout', () => {
+      request.destroy();
+      resolve('occupied');
+    });
+    request.on('error', (error) => {
+      if (error.code === 'ECONNREFUSED' || error.code === 'ECONNRESET') {
+        resolve('available');
+        return;
+      }
+      resolve('occupied');
+    });
+    request.end();
+  });
+}
+
+let server;
+
+async function startServer() {
+  const portState = await inspectPort();
+
+  if (portState === 'healthy') {
+    console.log('The Express backend is already running. Do not start another process. To stop the existing server, run npm stop.');
+    process.exit(0);
+  } else if (portState === 'occupied') {
+    console.error(`Error: Port ${PORT} is already occupied by another application.`);
+    console.error('  - Health check response did not match the expected Cloud PC Templates Express backend.');
+    process.exitCode = 1;
+  } else {
+    server = app.listen(PORT, () => {
+      console.log(`Cloud PC Templates server running at http://localhost:${PORT}`);
+      console.log('All routes start OFF. Use / or /api/routes/status to manage them.');
+      console.log('Press Ctrl+C or run npm stop to stop the server.');
+    });
+
+    server.on('error', (error) => {
+      if (error.code === 'EADDRINUSE') {
+        console.error(`Error: Port ${PORT} is already in use.`);
+        console.error('  - Use npm stop to stop the existing Cloud PC Templates server.');
+        process.exitCode = 1;
+        return;
+      }
+      console.error(`Express backend failed to start: ${error.message}`);
+      process.exitCode = 1;
+    });
+  }
+}
 
 let shuttingDown = false;
 function shutdown(signal) {
@@ -102,8 +170,12 @@ function shutdown(signal) {
   shuttingDown = true;
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);
 
+  if (!server) {
+    process.exit(0);
+    return;
+  }
+
   server.close(() => {
-    if (fs.existsSync(pidFile)) fs.unlinkSync(pidFile);
     console.log('Server stopped.');
     process.exit(0);
   });
@@ -114,6 +186,4 @@ function shutdown(signal) {
 process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
 
-process.once('exit', () => {
-  if (fs.existsSync(pidFile)) fs.unlinkSync(pidFile);
-});
+startServer();

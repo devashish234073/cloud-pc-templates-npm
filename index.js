@@ -105,6 +105,8 @@ function aiDefault() {
 
 // AI Login function
 async function aiLogin(mode) {
+  await startBackendServer();
+
   if (mode === 'ollamacloud') {
     await checkAndLoginOllamaCloud();
   } else if (mode === 'ollamalocal') {

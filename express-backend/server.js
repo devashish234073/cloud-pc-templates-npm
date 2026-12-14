@@ -8,6 +8,8 @@ llmLogger.initialize();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const MCP_PORT = 3029;
+const MCP_ONLY_MODE = PORT === MCP_PORT;
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '20mb' }));
@@ -22,64 +24,77 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(llmLogger.captureLlmTraffic);
+if (MCP_ONLY_MODE) {
+  app.use('/mcp', require('./routes/mcp'));
 
-/*app.use(["/health", "/:route/v1/models"], (req, res, next) => {
-    res.set("Cache-Control", "no-store");
-    next();
-});*/
-
-app.use('/deepseek', require('./routes/loginModes/deepseek'));
-app.use('/gemini', require('./routes/loginModes/gemini'));
-app.use('/huggingface', require('./routes/loginModes/huggingface'));
-app.use('/sarvam', require('./routes/loginModes/sarvam'));
-app.use('/ollama', require('./routes/loginModes/ollama'));
-app.use('/ollamaoffline', require('./routes/loginModes/ollamaoffline'));
-
-app.get(['/health', '/healthcheck', '/api/health'], (req, res) => {
-  res.json({
-    status: 'UP',
-    service: 'express-backend',
-    uptimeSeconds: Math.floor(process.uptime()),
-    timestamp: new Date().toISOString()
+  app.get(['/health', '/healthcheck', '/api/health'], (req, res) => {
+    res.json({
+      status: 'UP',
+      service: 'express-backend',
+      mode: 'mcp-only',
+      mcp: true,
+      port: PORT,
+      uptimeSeconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString()
+    });
   });
-});
+} else {
+  app.use(llmLogger.captureLlmTraffic);
 
-app.get('/api/routes/status', (req, res) => {
-  res.json({ routes: routeState.getAllStatus() });
-});
+  app.use('/deepseek', require('./routes/loginModes/deepseek'));
+  app.use('/gemini', require('./routes/loginModes/gemini'));
+  app.use('/huggingface', require('./routes/loginModes/huggingface'));
+  app.use('/sarvam', require('./routes/loginModes/sarvam'));
+  app.use('/ollama', require('./routes/loginModes/ollama'));
+  app.use('/ollamaoffline', require('./routes/loginModes/ollamaoffline'));
 
-app.get('/api/log', (req, res) => {
-  res.type('text/plain').send(llmLogger.read());
-});
+  app.get(['/health', '/healthcheck', '/api/health'], (req, res) => {
+    res.json({
+      status: 'UP',
+      service: 'express-backend',
+      mode: 'dashboard',
+      mcp: false,
+      uptimeSeconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString()
+    });
+  });
 
-app.post('/api/routes/:id/enable', (req, res) => {
-  const id = req.params.id;
-  if (!routeState.routes[id]) return res.status(404).json({ error: 'Unknown route' });
-  try {
-    const route = routeState.enable(id, req.body.apiKey);
+  app.get('/api/routes/status', (req, res) => {
+    res.json({ routes: routeState.getAllStatus() });
+  });
+
+  app.get('/api/log', (req, res) => {
+    res.type('text/plain').send(llmLogger.read());
+  });
+
+  app.post('/api/routes/:id/enable', (req, res) => {
+    const id = req.params.id;
+    if (!routeState.routes[id]) return res.status(404).json({ error: 'Unknown route' });
+    try {
+      const route = routeState.enable(id, req.body.apiKey);
+      res.json({ ok: true, route: routeState.getStatus(id) });
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/shutdown', (req, res) => {
+    res.json({ ok: true, message: 'Express backend is shutting down.' });
+    res.on('finish', () => setTimeout(() => shutdown('dashboard'), 100));
+  });
+
+  app.post('/api/routes/:id/disable', (req, res) => {
+    const id = req.params.id;
+    if (!routeState.routes[id]) return res.status(404).json({ error: 'Unknown route' });
+    routeState.disable(id);
     res.json({ ok: true, route: routeState.getStatus(id) });
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-  }
-});
+  });
 
-app.post('/api/shutdown', (req, res) => {
-  res.json({ ok: true, message: 'Express backend is shutting down.' });
-  res.on('finish', () => setTimeout(() => shutdown('dashboard'), 100));
-});
-
-app.post('/api/routes/:id/disable', (req, res) => {
-  const id = req.params.id;
-  if (!routeState.routes[id]) return res.status(404).json({ error: 'Unknown route' });
-  routeState.disable(id);
-  res.json({ ok: true, route: routeState.getStatus(id) });
-});
-
-app.use(express.static(path.join(__dirname, 'public')));
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+  app.use(express.static(path.join(__dirname, 'public')));
+  app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  });
+}
 
 app.use((error, req, res, next) => {
   console.error(error);
@@ -146,8 +161,14 @@ async function startServer() {
     process.exitCode = 1;
   } else {
     server = app.listen(PORT, () => {
-      console.log(`Cloud PC Templates server running at http://localhost:${PORT}`);
-      console.log('All routes start OFF. Use / or /api/routes/status to manage them.');
+      if (MCP_ONLY_MODE) {
+        console.log(`MCP server running at http://localhost:${PORT}/mcp`);
+        console.log('MCP-only mode: dashboard and login-mode endpoints are disabled.');
+      } else {
+        console.log(`Cloud PC Templates server running at http://localhost:${PORT}`);
+        console.log('All routes start OFF. Use / or /api/routes/status to manage them.');
+        console.log('MCP mode is disabled; launch on port 3029 with PORT=3029.');
+      }
       console.log('Press Ctrl+C or run npm stop to stop the server.');
     });
 

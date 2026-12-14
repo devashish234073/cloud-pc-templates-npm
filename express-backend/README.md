@@ -55,3 +55,40 @@ npm run status
 ```
 
 You can also press Ctrl+C in the terminal while `npm start` is running.
+
+## MCP
+
+MCP runs only in MCP-only mode on port `3029`:
+
+```text
+http://localhost:3029/mcp
+```
+
+Start it with:
+
+```bash
+npm run start:mcp
+```
+
+Port `3000` is dashboard and login-mode mode; it does not expose MCP endpoints. On port `3029`, dashboard and all login-mode routes are disabled.
+
+A workspace configuration is available at `.vscode/mcp.json` for VS Code Copilot and MCP-capable clients.
+
+Useful endpoints:
+
+```text
+GET  /mcp
+GET  /mcp/health
+GET  /mcp/agents
+POST /mcp/agents/register
+```
+
+Register an agent:
+
+```bash
+curl -X POST http://localhost:3029/mcp/agents/register \
+  -H 'Content-Type: application/json' \
+  -d '{"id":"my-agent","name":"My Agent","description":"Example agent","endpoint":"http://localhost:4000/run","tools":[{"name":"run","description":"Run the agent","inputSchema":{"type":"object","properties":{"prompt":{"type":"string"}},"required":["prompt"]}}]}'
+```
+
+Registered agent endpoints receive `POST` JSON containing `{"tool","arguments","agentId"}`.

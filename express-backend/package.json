@@ -5,12 +5,15 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "start:mcp": "PORT=3029 node server.js",
     "stop": "node scripts/stop.js",
     "status": "node scripts/status.js",
     "dev": "node --watch server.js"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.1.0",
+    "zod": "^4.6.7"
   },
   "license": "ISC"
 }

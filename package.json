@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node express-backend/server.js",
+    "start:mcp": "PORT=3029 node express-backend/server.js",
     "stop": "node express-backend/scripts/stop.js",
     "status": "node express-backend/scripts/status.js",
     "dev": "node --watch express-backend/server.js",

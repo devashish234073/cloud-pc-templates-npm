@@ -1,0 +1,532 @@
+[
+  {
+    "id": "sql-connector",
+    "name": "SQL Connector",
+    "description": "MySQL status, setup, querying, user management, and query metrics.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "mysql_health",
+        "description": "Return SQL Connector service health.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "mysql_insights",
+        "description": "Return SQL Connector API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "mysql_check",
+        "description": "Check whether MySQL client tools are installed.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "mysql_setup_or_status",
+        "description": "Report MySQL status or automatically set up MySQL if unavailable.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "mysql_create_user",
+        "description": "Create or verify the configured MySQL user.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "mysql_query",
+        "description": "Run a SQL query in the configured MySQL database.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "q": {
+              "type": "string",
+              "description": "SQL query to execute"
+            },
+            "query": {
+              "type": "string",
+              "description": "Alias for q"
+            }
+          },
+          "required": [],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "mysql_query_metrics",
+        "description": "Return MySQL query metrics, optionally filtered by a query.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "q": {
+              "type": "string",
+              "description": "Query to filter"
+            },
+            "query": {
+              "type": "string",
+              "description": "Alias for q"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-13T13:59:04.514Z"
+  },
+  {
+    "id": "git-explorer",
+    "name": "Git Explorer",
+    "description": "Discover repositories and provide Git, file tree, search, editing, and diff operations.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "git_health",
+        "description": "Return Git Explorer health and configured base directory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "baseDir": {
+              "type": "string",
+              "description": "Optional repository base directory"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_insights",
+        "description": "Return Git Explorer API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "git_repos",
+        "description": "List discovered Git repositories.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "git_rescan",
+        "description": "Rescan repositories or set a new base directory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "baseDir": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_clone",
+        "description": "Clone a repository into the base directory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_branches",
+        "description": "List local and remote branches.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_switch",
+        "description": "Switch to a branch.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "branch"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_tree",
+        "description": "Get a repository file tree.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_file",
+        "description": "Read a text file.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_files_by_extension",
+        "description": "Find files by extension.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "ext": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "ext"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_remote_url",
+        "description": "Get repository remotes and origin URL.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_log",
+        "description": "Get commit history.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "repo"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_status",
+        "description": "Get repository working tree status.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_find_by_name",
+        "description": "Find files by exact name.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_find_by_partial_name",
+        "description": "Find files by partial name.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_search",
+        "description": "Search text across repository files.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_read_files",
+        "description": "Read multiple files.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "paths": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "paths"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_pull",
+        "description": "Pull the latest changes.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_write_file",
+        "description": "Write or create a file in a repository.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "path",
+            "content"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_delete_file",
+        "description": "Delete a file or directory in a repository.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "path"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_create_dir",
+        "description": "Create a directory in a repository.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "path"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_rename_file",
+        "description": "Rename or move a repository file.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "oldPath": {
+              "type": "string"
+            },
+            "newPath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "oldPath",
+            "newPath"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_diff",
+        "description": "Return staged, unstaged, branch, or commit diff.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "staged": {
+              "type": "boolean"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "git_show",
+        "description": "Show a commit.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string"
+            },
+            "commit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "commit"
+          ],
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-14T04:28:19.147Z"
+  }
+]

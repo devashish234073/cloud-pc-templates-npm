@@ -1,5 +1,5 @@
 {
-  "servers": {
+  "mcpServers": {
     "cloud-pc-templates-mcp": {
       "type": "http",
       "url": "http://localhost:3029/mcp"

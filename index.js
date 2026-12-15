@@ -12,6 +12,7 @@ const { aiChat } = require('./handlers/chat');
 const { launchWebsite } = require('./handlers/launch');
 const { listAgents, getAgentDetails, startAllOnAgents, startVectorDb } = require('./handlers/agents');
 const { startBackendServer } = require('./handlers/backend');
+const { startMCPAgents } = require('./handlers/mcp');
 
 // Command tree structure
 const commandTree = {
@@ -33,6 +34,10 @@ const commandTree = {
           runBackend: {
             description: 'Start the unified Express backend',
             handler: startBackendServer
+          },
+          runMCPAgents: {
+            description: 'Start the MCP agents server',
+            handler: startMCPAgents
           },
           loginMode: {
             description: 'Specify login mode',
@@ -72,6 +77,7 @@ function help() {
   console.log('AI Commands:');
   console.log('  npx cloud-pc-templates ai login health');
   console.log('  npx cloud-pc-templates ai login runBackend');
+  console.log('  npx cloud-pc-templates ai login runMCPAgents');
   getLoginModes().forEach((loginMode) => {
     console.log(`  npx cloud-pc-templates ai login loginMode ${loginMode.mode}`);
   });
@@ -85,6 +91,7 @@ function help() {
   console.log('  npx cloud-pc-templates ai agents startAllOn docker                Start all agents via Docker container');
   console.log('  npx cloud-pc-templates ai agents startVectorDb                    Download and start the VectorDB server');
   console.log('  npx cloud-pc-templates ai login runBackend                               Run the AI service');
+  console.log('  npx cloud-pc-templates ai login runMCPAgents                            Start the MCP agents server');
 }
 
 function buildLoginModeSubcommands() {

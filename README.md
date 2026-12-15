@@ -56,9 +56,9 @@ or
 npx cloud-pc-templates ai login runBackend
 ```
 
-When the Express backend is running, login and chat commands prefer it instead of running the Marketplace proxy services which each runs on distict ports.
+When the Express backend is running, login and chat commands prefer it instead of running the Marketplace proxy services which each runs on distinct ports.
 
-Also this mode is more user friendly as a ui to enable each login mode is running at http://localhost:3000
+This mode is more user-friendly as a UI to enable each login mode is running at http://localhost:3000
 
 - Login activates the matching route through `POST /api/routes/:id/enable`.
 - DeepSeek, Hugging Face, Google Gemini, Ollama Cloud, and Sarvam require API keys; the CLI prompts for the key with masked input and enables the route.
@@ -77,6 +77,31 @@ Unified route mapping:
 | `deepseek` | `/deepseek` | `/deepseek/v1/models` | `/deepseek/v1/chat/completions` |
 | `sarvam` | `/sarvam` | `/sarvam/v1/models` | `/sarvam/v1/chat/completions` |
 | `gemini` | `/gemini` | `/gemini/v1/models` | `/gemini/v1/chat/completions` |
+
+##### MCP Agents Server
+
+Start the MCP agents server on port 3029:
+
+```bash
+npm run start:mcp
+```
+or
+```bash
+npx cloud-pc-templates ai login runMCPAgents
+```
+
+The MCP server exposes the agent tools over HTTP at `http://localhost:3029/mcp`, which is the endpoint configured in `.kiro/settings/mcp.json` for Kiro IDE integration.
+
+- If the server is already running, the command confirms it and prints the endpoints.
+- If port 3029 is occupied by a different process, the command exits with an error rather than overwriting it.
+
+**Example:**
+```bash
+$ npx cloud-pc-templates ai login runMCPAgents
+✓ MCP agents server started
+  - Health endpoint: http://localhost:3029/health
+  - MCP endpoint: http://localhost:3029/mcp
+```
 
 ##### Login Health
 
@@ -339,6 +364,8 @@ $ npx cloud-pc-templates ai login
 Available options for: npx cloud-pc-templates ai login
 
   health              - Check available login mode ports
+  runBackend          - Start the unified Express backend
+  runMCPAgents        - Start the MCP agents server
   loginMode           - Specify login mode
 
 $ npx cloud-pc-templates ai login loginMode
@@ -363,6 +390,8 @@ cloud-pc-templates/
 │   ├── loginModes.js       # Shared login mode configuration
 │   ├── loginHealth.js      # Login mode health checks
 │   ├── agents.js           # AI agents registry management
+│   ├── backend.js          # Unified Express backend launcher (port 3000)
+│   ├── mcp.js              # MCP agents server launcher (port 3029)
 │   └── launch.js           # Website launcher
 ├── package.json            # Project metadata and bin configuration
 └── README.md               # This file

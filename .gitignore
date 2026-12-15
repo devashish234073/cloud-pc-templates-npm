@@ -4,3 +4,4 @@ node_modules
 express-backend/public/llm.log
 data
 javaProjects
+express-backend/public/mcp-agent.log

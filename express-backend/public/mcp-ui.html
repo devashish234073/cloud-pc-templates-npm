@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <title>MCP Agents Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090f1d;
+      --panel: #111827;
+      --panel2: #161f30;
+      --line: #1e2d47;
+      --accent: #3b82f6;
+      --accent2: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --tag-bg: #1e3a5f;
+      --tag-text: #93c5fd;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ── Layout ── */
+    .app { display: grid; grid-template-rows: 56px 1fr; min-height: 100vh; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+    header h1 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .dot.off { background: var(--red); }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    main { padding: 24px; max-width: 1300px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 24px; }
+
+    /* ── Cards ── */
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+    .card-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .card-body { padding: 20px; }
+
+    /* ── Stats row ── */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+    .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 26px; font-weight: 800; }
+    .stat-value.green { color: var(--green); }
+    .stat-value.blue { color: var(--accent); }
+    .stat-value.yellow { color: var(--yellow); }
+    .stat-value.red { color: var(--red); }
+
+    /* ── Agents table ── */
+    .agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; padding: 20px; }
+    .agent-card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .agent-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .agent-name { font-size: 15px; font-weight: 700; }
+    .agent-id { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .agent-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .badge { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; }
+    .badge-on { background: #14532d; color: var(--green); }
+    .badge-off { background: #450a0a; color: var(--red); }
+    .badge-tools { background: var(--tag-bg); color: var(--tag-text); }
+    .agent-tools { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tool-tag { background: #1e293b; border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; font-size: 11px; color: var(--muted); font-family: monospace; }
+    .agent-endpoint { font-size: 11px; font-family: monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .agent-meta { font-size: 11px; color: var(--muted); }
+    .agent-actions { display: flex; gap: 6px; margin-top: 2px; }
+
+    /* ── Log ── */
+    .log-toolbar { display: flex; align-items: center; gap: 8px; }
+    #logView { height: 480px; overflow-y: auto; background: #0d1424; border-radius: 8px; padding: 14px; font-family: monospace; font-size: 12px; line-height: 1.6; }
+    .log-entry { display: grid; grid-template-columns: 220px 90px 1fr; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid #1a2235; }
+    .log-entry:last-child { border-bottom: none; }
+    .log-ts { color: var(--muted); white-space: nowrap; }
+    .log-kind { font-weight: 700; }
+    .log-call { color: var(--accent); }
+    .log-result { color: var(--green); }
+    .log-error { color: var(--red); }
+    .log-payload { color: #cbd5e1; white-space: pre-wrap; word-break: break-word; }
+    .log-empty { color: var(--muted); padding: 20px 0; text-align: center; }
+
+    /* ── Table view ── */
+    #logTable { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+    #logTable th, #logTable td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    #logTable th { background: var(--panel); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; z-index: 1; }
+    #logTable th:nth-child(1) { width: 190px; }
+    #logTable th:nth-child(2) { width: 80px; }
+    #logTable th:nth-child(3) { width: 130px; }
+    #logTable th:nth-child(4) { width: 160px; }
+    #logTable td { white-space: pre-wrap; word-break: break-word; font-family: monospace; }
+    .log-table-wrap { height: 480px; overflow-y: auto; background: #0d1424; border-radius: 8px; }
+
+    /* ── Buttons ── */
+    button { border: 0; border-radius: 7px; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 13px; transition: opacity .15s; }
+    button:hover { opacity: .85; }
+    button:disabled { opacity: .4; cursor: default; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--line); }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-warning { background: var(--yellow); color: #111; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* ── Toast ── */
+    #toast { position: fixed; bottom: 24px; right: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 20px; font-size: 13px; box-shadow: 0 8px 32px #0008; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 100; max-width: 360px; }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.toast-ok { border-left: 4px solid var(--green); }
+    #toast.toast-err { border-left: 4px solid var(--red); }
+
+    /* ── Confirm dialog ── */
+    dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px; color: var(--text); max-width: 420px; width: calc(100vw - 32px); }
+    dialog::backdrop { background: rgba(0,0,0,.7); }
+    dialog h2 { margin-bottom: 10px; font-size: 17px; }
+    dialog p { color: var(--muted); font-size: 14px; margin-bottom: 24px; line-height: 1.5; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* ── View toggle ── */
+    .view-toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .view-toggle button { border-radius: 0; border: 0; background: transparent; color: var(--muted); padding: 6px 12px; font-size: 12px; }
+    .view-toggle button.active { background: var(--accent); color: white; }
+
+    /* ── Spinner ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>
+      <span class="dot" id="serverDot"></span>
+      MCP Agents Dashboard
+      <span style="color:var(--muted);font-weight:400;font-size:13px">· port 3029</span>
+    </h1>
+    <div class="header-actions">
+      <button class="btn-secondary btn-sm" onclick="refresh()">↺ Refresh</button>
+      <button class="btn-danger btn-sm" onclick="openShutdownDialog()">Shut Down</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Stats -->
+    <div class="stats" id="stats">
+      <div class="stat"><div class="stat-label">Server status</div><div class="stat-value green" id="statStatus">—</div></div>
+      <div class="stat"><div class="stat-label">Uptime</div><div class="stat-value blue" id="statUptime">—</div></div>
+      <div class="stat"><div class="stat-label">Agents</div><div class="stat-value blue" id="statAgents">—</div></div>
+      <div class="stat"><div class="stat-label">Active sessions</div><div class="stat-value yellow" id="statSessions">—</div></div>
+      <div class="stat"><div class="stat-label">Log entries</div><div class="stat-value blue" id="statLogEntries">—</div></div>
+    </div>
+
+    <!-- Agents -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Agents</span>
+        <span class="badge badge-tools" id="agentCount">loading…</span>
+      </div>
+      <div class="agents-grid" id="agentsGrid">
+        <div style="color:var(--muted);padding:8px"><span class="spinner"></span>Loading agents…</div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Agent call log</span>
+        <div class="log-toolbar">
+          <div class="view-toggle">
+            <button id="btnViewTable" class="active" onclick="setLogView('table')">Table</button>
+            <button id="btnViewRaw" onclick="setLogView('raw')">Raw</button>
+          </div>
+          <button class="btn-secondary btn-sm" onclick="loadLog()">↺ Reload</button>
+          <button class="btn-warning btn-sm" onclick="clearLog()">Clear log</button>
+        </div>
+      </div>
+      <div style="padding:16px 20px">
+        <div id="logTableContainer" class="log-table-wrap">
+          <table id="logTable">
+            <thead><tr><th>Timestamp</th><th>Type</th><th>Agent · Tool</th><th>Call ID</th><th>Payload / Result</th></tr></thead>
+            <tbody id="logTableBody"></tbody>
+          </table>
+        </div>
+        <div id="logRawContainer" style="display:none">
+          <div id="logView"><div class="log-empty">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Shutdown confirm dialog -->
+<dialog id="shutdownDialog">
+  <h2>Shut down the MCP agents server?</h2>
+  <p>This will stop the server process on port 3029. You can restart it with <code style="font-family:monospace;background:#1e293b;padding:2px 6px;border-radius:4px">npx cloud-pc-templates ai login runMCPAgents</code>.</p>
+  <div class="dialog-actions">
+    <button class="btn-secondary" onclick="document.getElementById('shutdownDialog').close()">Cancel</button>
+    <button class="btn-danger" onclick="confirmShutdown()">Shut Down</button>
+  </div>
+</dialog>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── State ──
+let currentLogView = 'table';
+let rawLogText = '';
+let logEntries = [];
+let agentData = [];
+let toastTimer = null;
+
+// ── Toast ──
+function toast(msg, ok = true) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + (ok ? 'toast-ok' : 'toast-err');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3500);
+}
+
+// ── Uptime formatting ──
+function fmtUptime(seconds) {
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return `${h}h ${m}m`;
+}
+
+// ── Health fetch ──
+async function fetchHealth() {
+  try {
+    const r = await fetch('/health', { cache: 'no-store' });
+    return r.ok ? r.json() : null;
+  } catch { return null; }
+}
+
+async function fetchMCPHealth() {
+  try {
+    const r = await fetch('/mcp/health', { cache: 'no-store' });
+    return r.ok ? r.json() : null;
+  } catch { return null; }
+}
+
+// ── Agents fetch ──
+async function fetchAgents() {
+  try {
+    const r = await fetch('/mcp/agents', { cache: 'no-store' });
+    if (!r.ok) return [];
+    const data = await r.json();
+    return data.agents || [];
+  } catch { return []; }
+}
+
+// ── Render agents ──
+function renderAgents(agents) {
+  agentData = agents;
+  document.getElementById('agentCount').textContent = `${agents.length} agent${agents.length !== 1 ? 's' : ''}`;
+  document.getElementById('statAgents').textContent = agents.length;
+
+  if (!agents.length) {
+    document.getElementById('agentsGrid').innerHTML = '<div style="color:var(--muted);padding:8px;grid-column:1/-1">No agents registered.</div>';
+    return;
+  }
+
+  document.getElementById('agentsGrid').innerHTML = agents.map(agent => {
+    const tools = agent.tools || [];
+    const toolTags = tools.slice(0, 8).map(t =>
+      `<span class="tool-tag">${esc(t.name)}</span>`
+    ).join('') + (tools.length > 8 ? `<span class="tool-tag">+${tools.length - 8} more</span>` : '');
+
+    const endpointHtml = agent.endpoint
+      ? `<div class="agent-endpoint" title="${esc(agent.endpoint)}">🔗 ${esc(agent.endpoint)}</div>`
+      : `<div class="agent-endpoint" style="color:#374151">Built-in agent</div>`;
+
+    const onboardedAt = agent.onboardedAt
+      ? new Date(agent.onboardedAt).toLocaleString()
+      : '—';
+
+    return `<div class="agent-card">
+      <div class="agent-head">
+        <div>
+          <div class="agent-name">${esc(agent.name)}</div>
+          <div class="agent-id">${esc(agent.id)}</div>
+        </div>
+        <span class="badge ${agent.enabled ? 'badge-on' : 'badge-off'}">${agent.enabled ? 'enabled' : 'disabled'}</span>
+      </div>
+      <div class="agent-desc">${esc(agent.description || 'No description.')}</div>
+      ${endpointHtml}
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:5px">Tools <span class="badge badge-tools">${tools.length}</span></div>
+        <div class="agent-tools">${toolTags || '<span style="color:var(--muted);font-size:12px">No tools defined</span>'}</div>
+      </div>
+      <div class="agent-meta">Onboarded: ${onboardedAt}</div>
+      <div class="agent-actions">
+        <button class="btn-secondary btn-sm" onclick="toggleAgent('${esc(agent.id)}', ${!agent.enabled})">${agent.enabled ? 'Disable' : 'Enable'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleAgent(id, enable) {
+  try {
+    const agent = agentData.find(a => a.id === id);
+    if (!agent) return;
+    const r = await fetch(`/mcp/agents/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: enable })
+    });
+    if (!r.ok) throw new Error((await r.json()).error || 'Request failed');
+    toast(`Agent "${id}" ${enable ? 'enabled' : 'disabled'}.`);
+    await loadAgents();
+  } catch (err) {
+    toast(`Failed: ${err.message}`, false);
+  }
+}
+
+async function loadAgents() {
+  const agents = await fetchAgents();
+  renderAgents(agents);
+}
+
+// ── Log parsing ──
+const LOG_LINE_RE = /^\[([^\]]+)\]\s+(Call|Result|Error)\[([^\]]+)\]\s+agent=(\S+)\s+tool=(\S+)(?:\s+durationMs=(\d+))?\s*([\s\S]*)$/;
+
+function parseLogEntries(text) {
+  const entries = [];
+  if (!text || !text.trim()) return entries;
+
+  // Split on log line boundaries — each entry starts with [timestamp]
+  const lines = text.split(/\n(?=\[)/);
+  for (const block of lines) {
+    const trimmed = block.trim();
+    if (!trimmed) continue;
+    const m = LOG_LINE_RE.exec(trimmed);
+    if (m) {
+      entries.push({
+        timestamp: m[1],
+        kind: m[2],       // Call | Result | Error
+        callId: m[3],
+        agentId: m[4],
+        toolName: m[5],
+        durationMs: m[6] ? parseInt(m[6]) : null,
+        payload: m[7].trim()
+      });
+    } else {
+      // Unrecognized line — append to previous entry's payload
+      if (entries.length) {
+        entries[entries.length - 1].payload += '\n' + trimmed;
+      }
+    }
+  }
+  return entries;
+}
+
+function prettyPayload(text) {
+  if (!text || text === 'null') return '';
+  try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
+}
+
+// ── Render log table ──
+function renderLogTable(entries) {
+  const body = document.getElementById('logTableBody');
+  if (!entries.length) {
+    body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No agent calls logged yet.</td></tr>`;
+    return;
+  }
+  body.innerHTML = entries.map(e => {
+    const kindClass = e.kind === 'Call' ? 'log-call' : e.kind === 'Error' ? 'log-error' : 'log-result';
+    const dur = e.durationMs !== null ? `<span style="color:var(--muted);font-size:11px"> (${e.durationMs}ms)</span>` : '';
+    return `<tr>
+      <td class="log-ts">${esc(e.timestamp)}</td>
+      <td class="${kindClass}">${esc(e.kind)}</td>
+      <td>${esc(e.agentId)}<br><span style="color:var(--muted)">${esc(e.toolName)}</span>${dur}</td>
+      <td style="color:var(--muted)">${esc(e.callId)}</td>
+      <td>${esc(prettyPayload(e.payload))}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Render raw log ──
+function renderRawLog(text) {
+  const container = document.getElementById('logView');
+  if (!text || !text.trim()) {
+    container.innerHTML = '<div class="log-empty">No agent calls logged yet.</div>';
+    return;
+  }
+  container.innerHTML = `<pre style="color:#cbd5e1;white-space:pre-wrap;word-break:break-word">${esc(text)}</pre>`;
+}
+
+// ── Load log ──
+async function loadLog() {
+  try {
+    const r = await fetch('/mcp/log', { cache: 'no-store' });
+    rawLogText = await r.text();
+    logEntries = parseLogEntries(rawLogText);
+    document.getElementById('statLogEntries').textContent = logEntries.length;
+    if (currentLogView === 'table') {
+      renderLogTable(logEntries);
+    } else {
+      renderRawLog(rawLogText);
+    }
+  } catch (err) {
+    toast(`Could not load log: ${err.message}`, false);
+  }
+}
+
+async function clearLog() {
+  if (!confirm('Clear the agent call log?')) return;
+  try {
+    const r = await fetch('/mcp/log', { method: 'DELETE' });
+    if (!r.ok) throw new Error('Request failed');
+    rawLogText = '';
+    logEntries = [];
+    document.getElementById('statLogEntries').textContent = 0;
+    renderLogTable([]);
+    renderRawLog('');
+    toast('Log cleared.');
+  } catch (err) {
+    toast(`Failed: ${err.message}`, false);
+  }
+}
+
+// ── Log view toggle ──
+function setLogView(view) {
+  currentLogView = view;
+  document.getElementById('btnViewTable').className = view === 'table' ? 'active' : '';
+  document.getElementById('btnViewRaw').className = view === 'raw' ? 'active' : '';
+  document.getElementById('logTableContainer').style.display = view === 'table' ? '' : 'none';
+  document.getElementById('logRawContainer').style.display = view === 'raw' ? '' : 'none';
+  if (view === 'raw') renderRawLog(rawLogText);
+  else renderLogTable(logEntries);
+}
+
+// ── Shutdown ──
+function openShutdownDialog() {
+  document.getElementById('shutdownDialog').showModal();
+}
+
+async function confirmShutdown() {
+  document.getElementById('shutdownDialog').close();
+  try {
+    await fetch('/api/shutdown', { method: 'POST' });
+    document.getElementById('serverDot').className = 'dot off';
+    document.getElementById('statStatus').textContent = 'Stopping…';
+    document.getElementById('statStatus').style.color = 'var(--yellow)';
+    toast('Server is shutting down…');
+    setTimeout(() => { location.reload(); }, 4000);
+  } catch {
+    toast('Shutdown request sent.', true);
+  }
+}
+
+// ── Refresh everything ──
+async function refresh() {
+  const [health, mcpHealth] = await Promise.all([fetchHealth(), fetchMCPHealth()]);
+  const dot = document.getElementById('serverDot');
+  const statStatus = document.getElementById('statStatus');
+
+  if (health && health.status === 'UP') {
+    dot.className = 'dot';
+    statStatus.textContent = 'UP';
+    statStatus.style.color = 'var(--green)';
+    document.getElementById('statUptime').textContent = fmtUptime(health.uptimeSeconds || 0);
+  } else {
+    dot.className = 'dot off';
+    statStatus.textContent = 'DOWN';
+    statStatus.style.color = 'var(--red)';
+    document.getElementById('statUptime').textContent = '—';
+  }
+
+  if (mcpHealth) {
+    document.getElementById('statSessions').textContent = mcpHealth.sessions ?? '—';
+  }
+
+  await loadAgents();
+  await loadLog();
+}
+
+// ── HTML escape ──
+function esc(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ── Boot ──
+refresh();
+setInterval(refresh, 8000);
+</script>
+</body>
+</html>

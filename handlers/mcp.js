@@ -81,6 +81,89 @@ function waitForMCP(timeoutMs = 5000, port = MCP_PORT) {
   });
 }
 
+function requestMCP(method, reqPath, timeoutMs = 1000, port = MCP_PORT) {
+  return new Promise((resolve, reject) => {
+    const request = http.request({
+      hostname: 'localhost',
+      port,
+      path: reqPath,
+      method,
+      timeout: timeoutMs
+    }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => {
+        let parsed = body;
+        try { parsed = body ? JSON.parse(body) : {}; } catch {}
+
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          reject(new Error(parsed?.error || `Request failed with status ${response.statusCode}`));
+          return;
+        }
+        resolve(parsed);
+      });
+    });
+
+    request.on('timeout', () => {
+      request.destroy();
+      reject(new Error('Request timed out'));
+    });
+    request.on('error', reject);
+    request.end();
+  });
+}
+
+function waitForMCPShutdown(timeoutMs = 3000, port = MCP_PORT) {
+  const startedAt = Date.now();
+  return new Promise((resolve) => {
+    const poll = async () => {
+      const result = await inspectMCPHealth(300, port);
+      if (result.state === 'unavailable') {
+        resolve(true);
+        return;
+      }
+      if (Date.now() - startedAt >= timeoutMs) {
+        resolve(false);
+        return;
+      }
+      setTimeout(poll, 100);
+    };
+    poll();
+  });
+}
+
+async function stopMCPAgents() {
+  const health = await inspectMCPHealth(500, MCP_PORT);
+
+  if (health.state === 'unavailable') {
+    console.log('MCP agents server is not running.');
+    return;
+  }
+
+  if (health.state === 'occupied') {
+    console.error('Error: Port 3029 is occupied by another application, not the MCP agents server.');
+    console.error('  - Stop the other application manually.');
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
+    await requestMCP('POST', '/api/shutdown');
+  } catch (error) {
+    console.error(`Could not stop the MCP agents server: ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  if (await waitForMCPShutdown(3000, MCP_PORT)) {
+    console.log('✓ MCP agents server stopped.');
+  } else {
+    console.error('Shutdown request succeeded, but the MCP agents server is still reachable.');
+    process.exitCode = 1;
+  }
+}
+
 async function startMCPAgents() {
   const initialHealth = await inspectMCPHealth(500, MCP_PORT);
 
@@ -130,6 +213,7 @@ async function startMCPAgents() {
 
 module.exports = {
   startMCPAgents,
+  stopMCPAgents,
   checkMCPHealth,
   inspectMCPHealth,
   waitForMCP

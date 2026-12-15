@@ -18,8 +18,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Expose-Headers', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, mcp-session-id, last-event-id');
+  res.setHeader('Access-Control-Expose-Headers', '*, mcp-session-id');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
@@ -37,6 +37,24 @@ if (MCP_ONLY_MODE) {
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString()
     });
+  });
+
+  app.post('/api/shutdown', (req, res) => {
+    res.json({ ok: true, message: 'MCP agents server is shutting down.' });
+    res.on('finish', () => setTimeout(() => shutdown('mcp-only'), 100));
+  });
+
+  app.get('/favicon.ico', (req, res) => {
+    const faviconPath = path.join(__dirname, 'public', 'favicon.ico');
+    res.sendFile(faviconPath);
+  });
+
+  app.get('/ui', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'mcp-ui.html'));
+  });
+
+  app.get('/', (req, res) => {
+    res.redirect('/ui');
   });
 } else {
   app.use(llmLogger.captureLlmTraffic);

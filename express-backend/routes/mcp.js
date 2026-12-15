@@ -12,6 +12,9 @@ require('../mcp/gitExplorerAgent');
 require('../mcp/javaMavenAgent');
 require('../mcp/cveSearchAgent');
 const registry = require('../mcp/agentRegistry');
+const mcpLogger = require('./mcpLogger');
+
+mcpLogger.initialize();
 
 const router = express.Router();
 
@@ -80,8 +83,12 @@ const RUN_INPUT_SCHEMA = {
 };
 
 async function callTool(agentId, toolName, args) {
+  const callId = randomUUID().slice(0, 8);
+  const startedAt = Date.now();
+  mcpLogger.append(`Call[${callId}] agent=${agentId} tool=${toolName}`, args);
   try {
     const result = await registry.call(agentId, toolName, args);
+    mcpLogger.append(`Result[${callId}] agent=${agentId} tool=${toolName} durationMs=${Date.now() - startedAt}`, result);
     return {
       content: [{
         type: 'text',
@@ -89,6 +96,7 @@ async function callTool(agentId, toolName, args) {
       }]
     };
   } catch (error) {
+    mcpLogger.append(`Error[${callId}] agent=${agentId} tool=${toolName} durationMs=${Date.now() - startedAt}`, { error: error.message });
     return {
       isError: true,
       content: [{ type: 'text', text: error.message }]
@@ -380,6 +388,17 @@ router.delete('/agents/:id', (req, res) => {
   if (!removed) return res.status(404).json({ ok: false, error: 'Unknown agent' });
   syncAll();
   res.json({ ok: true, agent: removed });
+});
+
+// ---------- log ----------
+
+router.get('/log', (req, res) => {
+  res.type('text/plain').send(mcpLogger.read());
+});
+
+router.delete('/log', (req, res) => {
+  mcpLogger.clear();
+  res.json({ ok: true, message: 'MCP agent log cleared.' });
 });
 
 module.exports = router;

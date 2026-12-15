@@ -154,6 +154,30 @@ async function call(agentId, toolName, args = {}) {
     if (normalizedName === 'agent-info') return agent;
   }
 
+  if (agentId === 'cve-search') {
+    const cveAgent = require('./cveSearchAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'cve-search' || normalizedName === 'call_cve_search' || normalizedName === 'agent_cve_search') return agent;
+    if (normalizedName.startsWith('cve-search.')) normalizedName = normalizedName.slice('cve-search.'.length);
+    if (normalizedName.startsWith('cve_search_')) normalizedName = normalizedName.slice('cve_search_'.length);
+    const handler = cveAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
+  if (agentId === 'java-maven-spring') {
+    const javaAgent = require('./javaMavenAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'java-maven-spring' || normalizedName === 'call_java_maven_spring' || normalizedName === 'agent_java_maven_spring') {
+      return agent;
+    }
+    if (normalizedName.startsWith('java-maven-spring.')) normalizedName = normalizedName.slice('java-maven-spring.'.length);
+    if (normalizedName.startsWith('java_maven_spring_')) normalizedName = normalizedName.slice('java_maven_spring_'.length);
+    const handler = javaAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
   if (agent.handler && typeof agent.handler !== 'function') {
     throw new Error('In-memory agent handlers are not supported after registry persistence');
   }

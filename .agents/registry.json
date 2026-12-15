@@ -528,5 +528,744 @@
       }
     ],
     "onboardedAt": "2026-12-14T04:28:19.147Z"
+  },
+  {
+    "id": "java-maven-spring",
+    "name": "Java Maven Spring Connector",
+    "description": "Create and manage Java Maven and Spring Boot projects: scaffold apps, generate CRUD resources, manage pom.xml, read/write Java classes, and build JARs.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "maven_health",
+        "description": "Health check and Java/Maven requirement status.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "maven_insights",
+        "description": "Return API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "maven_projects",
+        "description": "List all tracked Maven projects.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "maven_rescan",
+        "description": "Rescan base directory for Maven projects.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "maven_tree",
+        "description": "Get file/folder tree for a project.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_classes",
+        "description": "List all Java source files in a project.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "main",
+                "test",
+                "both"
+              ]
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_class_read",
+        "description": "Read a Java class source file.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "packageName": {
+              "type": "string"
+            },
+            "className": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "packageName",
+            "className"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_class_create",
+        "description": "Create a Java class.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "packageName": {
+              "type": "string"
+            },
+            "className": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "packageName",
+            "className",
+            "code"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_class_update",
+        "description": "Overwrite a Java class.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "packageName": {
+              "type": "string"
+            },
+            "className": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "packageName",
+            "className",
+            "code"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_class_patch",
+        "description": "Patch a Java class via search-and-replace.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "packageName": {
+              "type": "string"
+            },
+            "className": {
+              "type": "string"
+            },
+            "targetContent": {
+              "type": "string"
+            },
+            "replacementContent": {
+              "type": "string"
+            },
+            "replacements": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "projectName",
+            "packageName",
+            "className"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_file_search",
+        "description": "Search text across Java source files.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "q": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "q"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_pom",
+        "description": "Read pom.xml summary.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "raw": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_properties",
+        "description": "Add/update POM properties.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "properties": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "projectName",
+            "properties"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_parent",
+        "description": "Set/update POM parent.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "groupId": {
+              "type": "string"
+            },
+            "artifactId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "relativePath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "groupId",
+            "artifactId",
+            "version"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_dependency_add",
+        "description": "Add/update one dependency in pom.xml.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "groupId": {
+              "type": "string"
+            },
+            "artifactId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "groupId",
+            "artifactId"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_dependencies_add",
+        "description": "Add/update multiple dependencies.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "dependencies": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "projectName",
+            "dependencies"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_dependencies_list",
+        "description": "List pom.xml dependencies.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_plugins",
+        "description": "List build plugins.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_plugin_add",
+        "description": "Add/update a build plugin.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "artifactId": {
+              "type": "string"
+            },
+            "groupId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "rawXml": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_resource_create",
+        "description": "Create a file in src/main/resources.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath",
+            "content"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_resource_read",
+        "description": "Read a file from src/main/resources.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_resource_update",
+        "description": "Update a file in src/main/resources.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath",
+            "content"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_resource_patch",
+        "description": "Patch a resource file via search-and-replace.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string"
+            },
+            "targetContent": {
+              "type": "string"
+            },
+            "replacementContent": {
+              "type": "string"
+            },
+            "replacements": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_resources_list",
+        "description": "List all files in src/main/resources.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_create",
+        "description": "Create a Maven project via archetype:generate.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "groupId": {
+              "type": "string"
+            },
+            "artifactId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "javaVersion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "groupId",
+            "artifactId"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "spring_create",
+        "description": "Scaffold a full Spring Boot Maven application.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "groupId": {
+              "type": "string"
+            },
+            "artifactId": {
+              "type": "string"
+            },
+            "packageName": {
+              "type": "string"
+            },
+            "appName": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "parent": {
+              "type": "object"
+            },
+            "properties": {
+              "type": "object"
+            },
+            "dependencies": {
+              "type": "array"
+            },
+            "plugins": {
+              "type": "array"
+            },
+            "applicationProperties": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "groupId",
+            "artifactId"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "spring_crud",
+        "description": "Generate entity/DTO/repository/service/controller CRUD for a resource.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "resourceName": {
+              "type": "string"
+            },
+            "packageName": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "array"
+            }
+          },
+          "required": [
+            "projectName",
+            "resourceName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_build",
+        "description": "Build the project with mvn package.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "skipTests": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_artifact",
+        "description": "Get JAR artifact path and metadata.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "maven_project_details",
+        "description": "Get complete project details: POM, source dirs, JAR, last build.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-15T03:50:09.179Z"
+  },
+  {
+    "id": "cve-search",
+    "name": "CVE Search Agent",
+    "description": "Search CVE vulnerabilities from the NIST NVD database. No API key required. Includes rate limiting and 5-minute caching.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "cve_health",
+        "description": "Health check for the CVE Search agent.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "cve_insights",
+        "description": "Return CVE Search API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "cve_search",
+        "description": "Search for a CVE by ID (e.g. CVE-2021-44228). Fetches from NIST NVD with caching and rate limiting.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "cveId": {
+              "type": "string",
+              "description": "CVE ID in format CVE-YYYY-NNNNN"
+            }
+          },
+          "required": [
+            "cveId"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "cve_recent",
+        "description": "List recently searched CVEs from the in-memory cache.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "description": "Max results to return (default 10, max 50)"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "cve_status",
+        "description": "Get agent status, cache stats, and rate limiter info.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "cve_clear_cache",
+        "description": "Clear the in-memory CVE cache.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-15T04:51:31.787Z"
   }
 ]

@@ -8,6 +8,8 @@ const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/ser
 
 require('../mcp/sqlConnectorAgent');
 require('../mcp/gitExplorerAgent');
+require('../mcp/javaMavenAgent');
+require('../mcp/cveSearchAgent');
 const registry = require('../mcp/agentRegistry');
 
 const router = express.Router();

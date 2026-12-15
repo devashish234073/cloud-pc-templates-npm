@@ -3,3 +3,4 @@ node_modules
 .codex
 express-backend/public/llm.log
 data
+javaProjects

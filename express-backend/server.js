@@ -24,7 +24,9 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+app.use(express.static(PUBLIC_DIR));
 
 if (MCP_ONLY_MODE) {
   app.use('/mcp', require('./routes/mcp'));
@@ -46,13 +48,8 @@ if (MCP_ONLY_MODE) {
     res.on('finish', () => setTimeout(() => shutdown('mcp-only'), 100));
   });
 
-  app.get('/favicon.ico', (req, res) => {
-    const faviconPath = path.join(__dirname, 'public', 'favicon.ico');
-    res.sendFile(faviconPath);
-  });
-
-  app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'mcp-ui.html'));
+  app.get(['/ui', '/'], (req, res) => {
+    res.sendFile('mcp-ui.html', { root: PUBLIC_DIR });
   });
 } else {
   app.use(llmLogger.captureLlmTraffic);
@@ -107,13 +104,13 @@ if (MCP_ONLY_MODE) {
   });
 
   app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'loginMode.html'));
+    res.sendFile('loginMode.html', { root: PUBLIC_DIR });
   });
 }
 
 app.use((error, req, res, next) => {
   console.error(error);
-  res.status(500).json({ error: 'Proxy request failed', details: error.message });
+  res.status(error.status || 500).json({ error: 'Proxy request failed', details: error.message });
 });
 
 app.use((req, res) => res.status(404).json({ error: 'Not Found' }));

@@ -24,6 +24,8 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(express.static(path.join(__dirname, 'public')));
+
 if (MCP_ONLY_MODE) {
   app.use('/mcp', require('./routes/mcp'));
 
@@ -49,12 +51,8 @@ if (MCP_ONLY_MODE) {
     res.sendFile(faviconPath);
   });
 
-  app.get('/ui', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'mcp-ui.html'));
-  });
-
   app.get('/', (req, res) => {
-    res.redirect('/ui');
+    res.sendFile(path.join(__dirname, 'public', 'mcp-ui.html'));
   });
 } else {
   app.use(llmLogger.captureLlmTraffic);
@@ -108,9 +106,8 @@ if (MCP_ONLY_MODE) {
     res.json({ ok: true, route: routeState.getStatus(id) });
   });
 
-  app.use(express.static(path.join(__dirname, 'public')));
   app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+    res.sendFile(path.join(__dirname, 'public', 'loginMode.html'));
   });
 }
 
@@ -181,6 +178,7 @@ async function startServer() {
     server = app.listen(PORT, () => {
       if (MCP_ONLY_MODE) {
         console.log(`MCP server running at http://localhost:${PORT}/mcp`);
+        console.log(`Access dashboard at http://localhost:${PORT}`);
         console.log('MCP-only mode: dashboard and login-mode endpoints are disabled.');
       } else {
         console.log(`Cloud PC Templates server running at http://localhost:${PORT}`);

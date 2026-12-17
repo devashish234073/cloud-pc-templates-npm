@@ -51,6 +51,76 @@ if (MCP_ONLY_MODE) {
   app.get(['/ui', '/'], (req, res) => {
     res.sendFile('mcp-ui.html', { root: PUBLIC_DIR });
   });
+
+  app.get('/files', (req, res) => {
+    res.sendFile('file-explorer.html', { root: PUBLIC_DIR });
+  });
+
+  /* ── File Explorer REST helpers (back the /files UI) ── */
+  app.get('/api/public-dir', (req, res) => {
+    res.json({ publicDir: PUBLIC_DIR });
+  });
+
+  app.get('/api/browse', (req, res) => {
+    const fsPath = require('path');
+    const fsModule = require('fs');
+
+    const baseDir = req.query.baseDir ? fsPath.resolve(req.query.baseDir) : process.cwd();
+    const dirParam = req.query.dir;
+    const targetDir = dirParam ? fsPath.resolve(dirParam) : baseDir;
+
+    const resolvedBase = fsPath.resolve(baseDir);
+    const resolvedTarget = fsPath.resolve(targetDir);
+    if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(resolvedBase + fsPath.sep)) {
+      return res.status(403).json({ error: 'Directory is outside the base directory' });
+    }
+    if (!fsModule.existsSync(resolvedTarget) || !fsModule.statSync(resolvedTarget).isDirectory()) {
+      return res.status(404).json({ error: 'Directory does not exist' });
+    }
+
+    const entries = fsModule.readdirSync(resolvedTarget, { withFileTypes: true })
+      .map(entry => ({
+        name: entry.name,
+        type: entry.isDirectory() ? 'folder' : 'file',
+        path: fsPath.join(resolvedTarget, entry.name)
+      }))
+      .sort((a, b) => {
+        if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      });
+
+    res.json({ baseDir: resolvedBase, currentDir: resolvedTarget, entries });
+  });
+
+  app.get('/api/read-file', (req, res) => {
+    const fsPath = require('path');
+    const fsModule = require('fs');
+
+    const BLOCKED = new Set(['pdf','doc','docx','ppt','pptx','xls','xlsx','png','jpg','jpeg','gif','bmp','webp','mp3','mp4','wav','avi','mkv','mov','exe','dll','bin','iso','zip','rar','7z']);
+
+    const filePath = req.query.path;
+    if (!filePath) return res.status(400).json({ error: 'Provide ?path=/full/path/to/file' });
+
+    const baseDir = req.query.baseDir ? fsPath.resolve(req.query.baseDir) : process.cwd();
+    const resolvedBase = fsPath.resolve(baseDir);
+    const resolvedPath = fsPath.resolve(filePath);
+
+    if (resolvedPath !== resolvedBase && !resolvedPath.startsWith(resolvedBase + fsPath.sep)) {
+      return res.status(403).json({ error: 'Path is outside the base directory' });
+    }
+    if (!fsModule.existsSync(resolvedPath)) return res.status(404).json({ error: 'File does not exist' });
+    if (!fsModule.statSync(resolvedPath).isFile()) return res.status(400).json({ error: 'Not a valid file' });
+
+    const ext = fsPath.extname(resolvedPath).toLowerCase().replace('.', '');
+    if (BLOCKED.has(ext)) return res.status(400).json({ error: 'Binary file format not allowed' });
+
+    try {
+      const content = fsModule.readFileSync(resolvedPath, 'utf8');
+      res.json({ path: resolvedPath, size: content.length, content });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
 } else {
   app.use(llmLogger.captureLlmTraffic);
 

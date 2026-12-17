@@ -6,7 +6,7 @@ const { exec } = require('child_process');
 const registry = require('./agentRegistry');
 
 /* ── BASE DIR ── */
-const javaProjectsDir = path.join(process.cwd(), 'javaProjects');
+const javaProjectsDir = path.join(__dirname, '..', 'public', 'javaProjects');
 if (!fs.existsSync(javaProjectsDir)) {
   try { fs.mkdirSync(javaProjectsDir, { recursive: true }); } catch (e) { console.error('Failed to create javaProjects dir:', e.message); }
 }

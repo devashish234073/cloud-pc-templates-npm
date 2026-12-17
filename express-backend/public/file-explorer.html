@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <title>File Explorer · MCP</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090f1d;
+      --panel: #111827;
+      --panel2: #161f30;
+      --line: #1e2d47;
+      --accent: #3b82f6;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+    /* ── Header ── */
+    header { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; height: 52px; background: var(--panel); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    header h1 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+    /* ── Breadcrumbs ── */
+    #breadcrumbBar { display: flex; align-items: center; padding: 0 20px; height: 38px; background: var(--panel2); border-bottom: 1px solid var(--line); flex-shrink: 0; gap: 4px; overflow-x: auto; white-space: nowrap; font-size: 13px; color: var(--muted); }
+    .crumb { background: none; border: none; color: var(--accent); cursor: pointer; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+    .crumb:hover { background: var(--line); }
+    .crumb-sep { color: var(--line); user-select: none; }
+
+    /* ── Layout ── */
+    .workspace { flex: 1; display: grid; grid-template-columns: 280px 5px 1fr; min-height: 0; }
+
+    /* ── Tree ── */
+    #tree { overflow-y: auto; padding: 8px 6px; }
+    .tree-item { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: none; border-radius: 6px; color: var(--text); cursor: pointer; padding: 6px 10px; text-align: left; font-size: 13px; }
+    .tree-item:hover { background: var(--panel); }
+    .tree-item.active { background: var(--line); color: white; }
+    .tree-icon { flex-shrink: 0; font-size: 15px; }
+    .tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-empty { color: var(--muted); font-size: 13px; padding: 16px 12px; }
+
+    /* ── Splitter ── */
+    #splitter { background: var(--line); cursor: col-resize; transition: background 0.15s; }
+    #splitter:hover { background: var(--accent); }
+    body.resizing { cursor: col-resize; user-select: none; }
+
+    /* ── Preview ── */
+    #preview { display: flex; flex-direction: column; min-width: 0; }
+    #previewHeader { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--panel2); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    #previewPath { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; }
+    #editorWrap { flex: 1; min-height: 0; overflow: hidden; }
+    #editorPlaceholder { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--muted); font-size: 14px; }
+
+    /* ── Base dir bar ── */
+    #baseDirBar { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    #baseDirBar label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    #baseDirPath { flex: 1; font-size: 12px; font-family: monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ── Error ── */
+    .error-msg { color: var(--red); font-size: 13px; padding: 10px 12px; }
+
+    @media (max-width: 700px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 45% 55%; }
+      #splitter { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span class="dot"></span> File Explorer · MCP</h1>
+    <a href="/ui" style="color:var(--muted);font-size:12px;text-decoration:none;">← Dashboard</a>
+  </header>
+
+  <div id="baseDirBar">
+    <label>Root</label>
+    <span id="baseDirPath">Loading…</span>
+  </div>
+
+  <div id="breadcrumbBar">
+    <span style="color:var(--muted);font-size:12px">Loading…</span>
+  </div>
+
+  <div class="workspace">
+    <div id="tree"><div class="tree-empty">Loading…</div></div>
+    <div id="splitter"></div>
+    <div id="preview">
+      <div id="previewHeader"><span id="previewPath">No file selected</span></div>
+      <div id="editorWrap"><div id="editorPlaceholder">Select a file to preview it</div></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script>
+    /* ── State ── */
+    let baseDir = '';
+    let currentDir = '';
+    let monacoEditor = null;
+    let monacoApi = null;
+    let pendingFile = null;
+
+    /* ── Monaco setup ── */
+    require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs' } });
+    require(['vs/editor/editor.main'], function (monaco) {
+      monacoApi = monaco;
+      const wrap = document.getElementById('editorWrap');
+      wrap.innerHTML = '';
+      monacoEditor = monaco.editor.create(wrap, {
+        value: '',
+        language: 'plaintext',
+        theme: 'vs-dark',
+        readOnly: true,
+        automaticLayout: true,
+        minimap: { enabled: true },
+        lineNumbers: 'on',
+        scrollBeyondLastLine: false,
+        fontSize: 13,
+        wordWrap: 'off'
+      });
+      if (pendingFile) setEditorContent(pendingFile.content, pendingFile.name);
+    });
+
+    function langFor(name) {
+      const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+      const base = name.toLowerCase();
+      if (base === 'dockerfile') return 'dockerfile';
+      if (base === 'makefile') return 'makefile';
+      const map = {
+        js:'javascript', jsx:'javascript', ts:'typescript', tsx:'typescript',
+        json:'json', jsonc:'json', html:'html', htm:'html', css:'css',
+        scss:'scss', less:'less', md:'markdown', markdown:'markdown',
+        py:'python', java:'java', c:'c', h:'c', cpp:'cpp', cc:'cpp',
+        cs:'csharp', go:'go', rs:'rust', rb:'ruby', php:'php',
+        sh:'shell', bash:'shell', zsh:'shell', yaml:'yaml', yml:'yaml',
+        xml:'xml', svg:'xml', sql:'sql', kt:'kotlin', swift:'swift',
+        dart:'dart', vue:'vue', toml:'ini', ini:'ini', properties:'ini',
+        txt:'plaintext', log:'plaintext'
+      };
+      return map[ext] || 'plaintext';
+    }
+
+    function setEditorContent(content, name) {
+      if (!monacoEditor || !monacoApi) {
+        pendingFile = { content, name };
+        return;
+      }
+      pendingFile = null;
+      const uri = monacoApi.Uri.parse('inmemory://file/' + encodeURIComponent(name));
+      let model = monacoApi.editor.getModel(uri);
+      if (!model) {
+        model = monacoApi.editor.createModel(content, langFor(name), uri);
+      } else {
+        model.setValue(content);
+        monacoApi.editor.setModelLanguage(model, langFor(name));
+      }
+      monacoEditor.setModel(model);
+    }
+
+    /* ── API calls ── */
+    async function apiBrowse(dir) {
+      const params = new URLSearchParams();
+      if (dir) params.set('dir', dir);
+      if (baseDir) params.set('baseDir', baseDir);
+      const r = await fetch('/api/browse?' + params);
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || 'Browse failed');
+      return data;
+    }
+
+    async function apiReadFile(filePath) {
+      const params = new URLSearchParams({ path: filePath });
+      if (baseDir) params.set('baseDir', baseDir);
+      const r = await fetch('/api/read-file?' + params);
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || 'Read failed');
+      return data;
+    }
+
+    /* ── Browse & render ── */
+    async function browse(dir) {
+      const treeEl = document.getElementById('tree');
+      treeEl.innerHTML = '<div class="tree-empty">Loading…</div>';
+      try {
+        const data = await apiBrowse(dir);
+        currentDir = data.currentDir;
+        renderBreadcrumbs(data.baseDir, data.currentDir);
+        treeEl.innerHTML = '';
+
+        if (!data.entries.length) {
+          treeEl.innerHTML = '<div class="tree-empty">Empty directory</div>';
+          return;
+        }
+
+        for (const entry of data.entries) {
+          const btn = document.createElement('button');
+          btn.className = 'tree-item';
+          btn.innerHTML = `<span class="tree-icon">${entry.type === 'folder' ? '📁' : '📄'}</span><span class="tree-name">${esc(entry.name)}</span>`;
+          btn.addEventListener('click', () => {
+            if (entry.type === 'folder') {
+              browse(entry.path);
+            } else {
+              document.querySelectorAll('.tree-item.active').forEach(el => el.classList.remove('active'));
+              btn.classList.add('active');
+              openFile(entry.path, entry.name);
+            }
+          });
+          treeEl.appendChild(btn);
+        }
+      } catch (e) {
+        treeEl.innerHTML = `<div class="error-msg">${esc(e.message)}</div>`;
+      }
+    }
+
+    function renderBreadcrumbs(base, current) {
+      const bar = document.getElementById('breadcrumbBar');
+      bar.innerHTML = '';
+
+      const addCrumb = (label, dir) => {
+        const btn = document.createElement('button');
+        btn.className = 'crumb';
+        btn.textContent = label;
+        btn.addEventListener('click', () => browse(dir));
+        bar.appendChild(btn);
+      };
+
+      addCrumb('Base', base);
+
+      const relative = current === base ? '' : current.slice(base.length);
+      const parts = relative ? relative.split('/').filter(Boolean) : [];
+      let abs = base;
+      for (const part of parts) {
+        const sep = document.createElement('span');
+        sep.className = 'crumb-sep';
+        sep.textContent = ' / ';
+        bar.appendChild(sep);
+        abs = abs + (abs.endsWith('/') ? '' : '/') + part;
+        addCrumb(part, abs);
+      }
+    }
+
+    /* ── Open file ── */
+    async function openFile(filePath, name) {
+      document.getElementById('previewPath').textContent = 'Loading ' + name + '…';
+      if (monacoEditor) monacoEditor.setValue('');
+      try {
+        const data = await apiReadFile(filePath);
+        document.getElementById('previewPath').textContent = data.path;
+        setEditorContent(data.content, name);
+      } catch (e) {
+        document.getElementById('previewPath').textContent = name + ' — ' + e.message;
+        if (monacoEditor) monacoEditor.setValue('/* ' + e.message + ' */');
+      }
+    }
+
+    /* ── Auto-load public dir on startup ── */
+    (async () => {
+      try {
+        const r = await fetch('/api/public-dir');
+        const data = await r.json();
+        if (data.publicDir) {
+          document.getElementById('baseDirPath').textContent = data.publicDir;
+          baseDir = data.publicDir;
+          browse(data.publicDir);
+        }
+      } catch (e) {
+        document.getElementById('baseDirPath').textContent = 'Error: ' + e.message;
+      }
+    })();
+
+    /* ── Splitter resize ── */
+    const workspace = document.querySelector('.workspace');
+    const splitter = document.getElementById('splitter');
+    let splitting = false;
+
+    function setSidebarWidth(w) {
+      const min = 180, max = Math.max(min, window.innerWidth - 350);
+      const clamped = Math.min(max, Math.max(min, w));
+      workspace.style.gridTemplateColumns = clamped + 'px 5px 1fr';
+      try { localStorage.setItem('fe-sidebar-width', String(clamped)); } catch {}
+      if (monacoEditor) monacoEditor.layout();
+    }
+
+    try {
+      const saved = Number(localStorage.getItem('fe-sidebar-width'));
+      if (saved > 0) setSidebarWidth(saved);
+    } catch {}
+
+    splitter.addEventListener('pointerdown', e => {
+      splitting = true;
+      document.body.classList.add('resizing');
+      splitter.setPointerCapture(e.pointerId);
+    });
+    splitter.addEventListener('pointermove', e => {
+      if (!splitting) return;
+      setSidebarWidth(e.clientX - workspace.getBoundingClientRect().left);
+    });
+    splitter.addEventListener('pointerup', e => {
+      splitting = false;
+      document.body.classList.remove('resizing');
+      if (splitter.hasPointerCapture(e.pointerId)) splitter.releasePointerCapture(e.pointerId);
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth <= 700) {
+        workspace.style.gridTemplateColumns = '';
+      } else {
+        const saved = Number(localStorage.getItem('fe-sidebar-width'));
+        if (saved > 0) setSidebarWidth(saved);
+      }
+      if (monacoEditor) monacoEditor.layout();
+    });
+
+    /* ── Escape ── */
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

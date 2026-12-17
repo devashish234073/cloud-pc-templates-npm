@@ -3,5 +3,6 @@ node_modules
 .codex
 express-backend/public/llm.log
 data
-javaProjects
 express-backend/public/mcp-agent.log
+# ignore all subdirectories created inside the public folder (e.g. javaProjects)
+express-backend/public/*/

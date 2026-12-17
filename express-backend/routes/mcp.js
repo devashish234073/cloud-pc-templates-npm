@@ -11,6 +11,12 @@ require('../mcp/sqlConnectorAgent');
 require('../mcp/gitExplorerAgent');
 require('../mcp/javaMavenAgent');
 require('../mcp/cveSearchAgent');
+require('../mcp/fileExplorerAgent');
+require('../mcp/httpConnectorAgent');
+require('../mcp/nodeConnectorAgent');
+require('../mcp/playwrightAgent');
+require('../mcp/webSearchAgent');
+require('../mcp/angularAgent');
 const registry = require('../mcp/agentRegistry');
 const mcpLogger = require('./mcpLogger');
 

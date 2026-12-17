@@ -178,6 +178,72 @@ async function call(agentId, toolName, args = {}) {
     if (normalizedName === 'agent-info') return agent;
   }
 
+  if (agentId === 'angular-agent') {
+    const ngAgent = require('./angularAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'angular-agent' || normalizedName === 'call_angular_maven_spring' || normalizedName === 'agent_angular_maven_spring') return agent;
+    if (normalizedName.startsWith('angular-agent.')) normalizedName = normalizedName.slice('angular-agent.'.length);
+    if (normalizedName.startsWith('angular_maven_spring_')) normalizedName = normalizedName.slice('angular_maven_spring_'.length);
+    const handler = ngAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
+  if (agentId === 'web-search') {
+    const wsAgent = require('./webSearchAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'web-search' || normalizedName === 'call_web_search' || normalizedName === 'agent_web_search') return agent;
+    if (normalizedName.startsWith('web-search.')) normalizedName = normalizedName.slice('web-search.'.length);
+    if (normalizedName.startsWith('web_search_')) normalizedName = normalizedName.slice('web_search_'.length);
+    const handler = wsAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
+  if (agentId === 'playwright') {
+    const pwAgent = require('./playwrightAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'playwright' || normalizedName === 'call_playwright' || normalizedName === 'agent_playwright') return agent;
+    if (normalizedName.startsWith('playwright.')) normalizedName = normalizedName.slice('playwright.'.length);
+    if (normalizedName.startsWith('playwright_')) normalizedName = normalizedName.slice('playwright_'.length);
+    const handler = pwAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
+  if (agentId === 'node-connector') {
+    const nodeAgent = require('./nodeConnectorAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'node-connector' || normalizedName === 'call_node_connector' || normalizedName === 'agent_node_connector') return agent;
+    if (normalizedName.startsWith('node-connector.')) normalizedName = normalizedName.slice('node-connector.'.length);
+    if (normalizedName.startsWith('node_connector_')) normalizedName = normalizedName.slice('node_connector_'.length);
+    const handler = nodeAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
+  if (agentId === 'http-connector') {
+    const hcAgent = require('./httpConnectorAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'http-connector' || normalizedName === 'call_http_connector' || normalizedName === 'agent_http_connector') return agent;
+    if (normalizedName.startsWith('http-connector.')) normalizedName = normalizedName.slice('http-connector.'.length);
+    if (normalizedName.startsWith('http_connector_')) normalizedName = normalizedName.slice('http_connector_'.length);
+    const handler = hcAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
+  if (agentId === 'file-explorer') {
+    const feAgent = require('./fileExplorerAgent');
+    let normalizedName = toolName;
+    if (normalizedName === 'run' || normalizedName === 'file-explorer' || normalizedName === 'call_file_explorer' || normalizedName === 'agent_file_explorer') return agent;
+    if (normalizedName.startsWith('file-explorer.')) normalizedName = normalizedName.slice('file-explorer.'.length);
+    if (normalizedName.startsWith('file_explorer_')) normalizedName = normalizedName.slice('file_explorer_'.length);
+    const handler = feAgent.handlers[normalizedName];
+    if (handler) return handler(args);
+    if (normalizedName === 'agent-info') return agent;
+  }
+
   if (agent.handler && typeof agent.handler !== 'function') {
     throw new Error('In-memory agent handlers are not supported after registry persistence');
   }

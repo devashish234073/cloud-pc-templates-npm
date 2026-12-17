@@ -1267,5 +1267,974 @@
       }
     ],
     "onboardedAt": "2026-12-15T04:51:31.787Z"
+  },
+  {
+    "id": "file-explorer",
+    "name": "File Explorer Agent",
+    "description": "Explore and search files on the server filesystem. Find files by name or extension, search text in file contents, read files, and browse directories. Operates within a configurable base directory.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "fe_health",
+        "description": "Health check for the File Explorer agent.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "baseDir": {
+              "type": "string",
+              "description": "Base directory to scope operations (defaults to process.cwd())"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "fe_insights",
+        "description": "Return File Explorer API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "fe_find_by_name",
+        "description": "Find files by exact filename within the base directory. Hidden folders (dot-prefixed) are always skipped.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Exact filename to search for (e.g. \"package.json\")"
+            },
+            "baseDir": {
+              "type": "string",
+              "description": "Base directory to scope the search (defaults to process.cwd())"
+            },
+            "excludeFolder": {
+              "type": "string",
+              "description": "Comma-separated folder names to skip (e.g. \"node_modules,dist\")"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "fe_find_by_extension",
+        "description": "Find all files with a given extension within the base directory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "description": "File extension without the dot (e.g. \"ts\", \"java\", \"json\")"
+            },
+            "baseDir": {
+              "type": "string",
+              "description": "Base directory to scope the search (defaults to process.cwd())"
+            },
+            "excludeFolder": {
+              "type": "string",
+              "description": "Comma-separated folder names to skip (e.g. \"node_modules,dist\")"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "fe_search_text",
+        "description": "Search for a text string inside file contents within the base directory. Binary files are skipped. Returns matching lines with line numbers.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "Text to search for (case-insensitive)"
+            },
+            "baseDir": {
+              "type": "string",
+              "description": "Base directory to scope the search (defaults to process.cwd())"
+            },
+            "excludeFolder": {
+              "type": "string",
+              "description": "Comma-separated folder names to skip (e.g. \"node_modules,dist\")"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "fe_read_file",
+        "description": "Read the full content of a text file. Binary files are blocked. The file must be inside the base directory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Absolute path to the file"
+            },
+            "baseDir": {
+              "type": "string",
+              "description": "Base directory for security boundary (defaults to process.cwd())"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "fe_browse",
+        "description": "List the contents of a directory (files and folders, sorted folders-first). The directory must be inside the base directory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "dir": {
+              "type": "string",
+              "description": "Absolute path to the directory to browse (defaults to baseDir)"
+            },
+            "baseDir": {
+              "type": "string",
+              "description": "Base directory for security boundary (defaults to process.cwd())"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-17T13:25:35.447Z"
+  },
+  {
+    "id": "http-connector",
+    "name": "HTTP Connector Agent",
+    "description": "Execute outbound HTTP/HTTPS requests. Supports single requests, sequential batches (up to 20), and reachability probes (up to 10 URLs). Handles JSON and plain-text bodies, custom headers, and configurable timeouts.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "hc_health",
+        "description": "Health check for the HTTP Connector agent.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "hc_insights",
+        "description": "Return HTTP Connector API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "hc_request",
+        "description": "Execute a single HTTP/HTTPS request and return the response with status code, headers, and parsed body.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "Full target URL (required)"
+            },
+            "method": {
+              "type": "string",
+              "description": "HTTP verb: GET, POST, PUT, PATCH, DELETE (default: GET)"
+            },
+            "headers": {
+              "type": "object",
+              "description": "Request headers as key-value pairs"
+            },
+            "body": {
+              "description": "Request body — object is serialised to JSON, string sent as-is"
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Timeout in milliseconds (default: 30000)"
+            },
+            "rawBody": {
+              "type": "boolean",
+              "description": "If true, skip JSON parsing and return raw response string (default: false)"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "hc_batch",
+        "description": "Execute up to 20 HTTP requests sequentially and return all responses. Optionally stop on the first error or non-2xx response.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "array",
+              "description": "Array of request definitions, each with the same shape as hc_request (url required)",
+              "items": {
+                "type": "object"
+              }
+            },
+            "stopOnError": {
+              "type": "boolean",
+              "description": "Abort the batch on the first failure or 4xx/5xx response (default: false)"
+            }
+          },
+          "required": [
+            "requests"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "hc_probe",
+        "description": "Quick reachability check for up to 10 URLs. Issues a GET request to each and returns statusCode and elapsedMs without parsing the response body. Useful to poll until a server is up.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "urls": {
+              "type": "array",
+              "description": "Array of URLs to probe",
+              "items": {
+                "type": "string"
+              }
+            },
+            "url": {
+              "type": "string",
+              "description": "Single URL shorthand (alternative to urls array)"
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Timeout per request in milliseconds (default: 5000)"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-17T13:25:35.448Z"
+  },
+  {
+    "id": "node-connector",
+    "name": "Node.js Connector Agent",
+    "description": "Create and manage Node.js projects (Express API or standalone). Scaffold projects, install/remove npm packages, read/write/patch files, manage .env, run and stop projects, and execute arbitrary commands inside a project directory.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "node_health",
+        "description": "Health check and Node.js version info.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "node_insights",
+        "description": "Return Node.js Connector API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "node_projects",
+        "description": "List all tracked Node.js projects.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "node_create",
+        "description": "Scaffold a new Node.js project. type=\"api\" creates an Express app with health route; type=\"standalone\" creates a minimal script.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Project name (letters, numbers, underscore, hyphen)"
+            },
+            "type": {
+              "type": "string",
+              "description": "\"api\" (default) or \"standalone\""
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_rescan",
+        "description": "Rescan the base directory and refresh the project list.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "node_project_details",
+        "description": "Get full details for a project: package.json summary, node_modules status, running state.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_dependency_add",
+        "description": "Install one or more npm packages into a project.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "package": {
+              "type": "string",
+              "description": "Single package name"
+            },
+            "packages": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Multiple package names"
+            },
+            "dev": {
+              "type": "boolean",
+              "description": "Install as devDependency (default: false)"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_dependency_remove",
+        "description": "Uninstall one or more npm packages from a project.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "package": {
+              "type": "string"
+            },
+            "packages": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_dependencies",
+        "description": "List dependencies and devDependencies from package.json.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_file_create",
+        "description": "Create or overwrite a file in a project. Use relative filePath from the project root.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string",
+              "description": "Relative path e.g. \"src/utils/helpers.js\""
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath",
+            "content"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_file_read",
+        "description": "Read a file from a project.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_file_update",
+        "description": "Overwrite an existing file (must already exist — use node_file_create for new files).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath",
+            "content"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_file_patch",
+        "description": "Search-and-replace within a file. Supply { targetContent, replacementContent } for a single replacement, or { replacements: [{targetContent, replacementContent}, ...] } for multiple. Each target must appear exactly once.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "filePath": {
+              "type": "string"
+            },
+            "targetContent": {
+              "type": "string"
+            },
+            "replacementContent": {
+              "type": "string"
+            },
+            "replacements": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "required": [
+            "projectName",
+            "filePath"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_files",
+        "description": "List all source files in a project (excludes node_modules, .git, dist, build).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_package_json",
+        "description": "Read package.json. Pass raw: true to also get the raw JSON string.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "raw": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_script",
+        "description": "Add or update npm scripts in package.json.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "scripts": {
+              "type": "object",
+              "description": "Key-value pairs e.g. { \"test\": \"jest\" }"
+            }
+          },
+          "required": [
+            "projectName",
+            "scripts"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_run",
+        "description": "Start a project with npm run <script> (default: start). node_modules must exist first.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "script": {
+              "type": "string",
+              "description": "npm script name (default: \"start\")"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_stop",
+        "description": "Stop a running project (SIGTERM, then SIGKILL after 3 s).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_run_status",
+        "description": "Check whether a project is running and tail its stdout/stderr.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_exec",
+        "description": "Execute an arbitrary shell command inside the project directory (max 5 min). Returns output even on failure.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "command": {
+              "type": "string",
+              "description": "Shell command to run e.g. \"npm test\""
+            }
+          },
+          "required": [
+            "projectName",
+            "command"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_env_read",
+        "description": "Read and parse the .env file for a project.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_env_write",
+        "description": "Write or merge the .env file. Supply variables object to merge, or raw string to fully overwrite.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            },
+            "variables": {
+              "type": "object",
+              "description": "Key-value pairs to merge into .env"
+            },
+            "raw": {
+              "type": "string",
+              "description": "Full .env file content (overwrites existing)"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "node_npm_install",
+        "description": "Run npm install in the project directory.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "projectName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "projectName"
+          ],
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-17T14:50:42.140Z"
+  },
+  {
+    "id": "playwright",
+    "name": "Playwright Agent",
+    "description": "Execute JavaScript code in a sandboxed Playwright (Chromium) environment. Use createDriver() to get a browser instance. The return value of your code is captured directly — no file I/O needed.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "pw_health",
+        "description": "Health check for the Playwright agent. Reports whether playwright and vm2 are installed.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "pw_insights",
+        "description": "Return Playwright agent API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "pw_execute",
+        "description": "Execute JavaScript code in a sandboxed Playwright (Chromium) browser environment.\n\nInside the sandbox, `createDriver(headless?)` launches a Chromium browser and returns a driver with:\n- driver.get(url)          — navigate to a URL\n- driver.getTitle()        — get the page title\n- driver.getPageSource()   — get the full HTML\n- driver.quit()            — close the browser\n\nUse `return` to pass any JSON-serialisable value back as the result.\n\nExample:\n```js\nconst driver = await createDriver();\nawait driver.get(\"https://example.com\");\nconst title = await driver.getTitle();\nawait driver.quit();\nreturn { title };\n```",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "JavaScript code to execute. Use createDriver() to launch a browser. Use return to pass back a result."
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-17T14:50:42.141Z"
+  },
+  {
+    "id": "web-search",
+    "name": "Web Search Agent",
+    "description": "Search the web via the Ollama Cloud web_search API. Uses the express-backend on port 3000 when the ollama route is enabled, otherwise falls back to the standalone proxy on port 3004. Provides a clear error if neither is available.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "ws_health",
+        "description": "Health check for the Web Search agent. Reports which backend is active (port 3000 or 3004) and whether web search is ready.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ws_insights",
+        "description": "Return Web Search agent API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ws_search",
+        "description": "Search the web using the Ollama Cloud web_search API. Requires the express-backend (port 3000) with the ollama route enabled, or the standalone proxy (port 3004). Returns search results with titles and URLs.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "The search query string"
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": true
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-17T15:21:07.602Z"
+  },
+  {
+    "id": "angular-agent",
+    "name": "Angular Agent",
+    "description": "Manage an Angular project located at express-backend/public/angularProject. Create and update components, manage routes, start/stop the dev server, and tail build logs. All tools return a clear error if the Angular project is not found at the expected location.",
+    "endpoint": null,
+    "enabled": true,
+    "tools": [
+      {
+        "name": "ng_health",
+        "description": "Health check. Reports project path, Angular version, routes file, and whether the dev server is running.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ng_insights",
+        "description": "Return Angular agent API hit counts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ng_component_get",
+        "description": "Read the ts, html, and/or css files of an existing Angular component.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "componentName": {
+              "type": "string",
+              "description": "Component name in any casing (e.g. \"my-header\", \"MyHeaderComponent\")"
+            },
+            "fileTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Files to read: any subset of [\"ts\",\"html\",\"css\"] (default: all three)"
+            }
+          },
+          "required": [
+            "componentName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "ng_component_create",
+        "description": "Run \"ng g c <name>\" to scaffold a new Angular component, then optionally overwrite the generated ts/html/css with your own content. Automatically registers the component in the routes file and adds a navigation link in app.component.html.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "componentName": {
+              "type": "string",
+              "description": "Component name passed to ng g c (e.g. \"my-header\" or \"MyHeader\")"
+            },
+            "ts": {
+              "type": "string",
+              "description": "TypeScript content to write into the generated .ts file (optional)"
+            },
+            "html": {
+              "type": "string",
+              "description": "HTML content to write into the generated .html file (optional)"
+            },
+            "css": {
+              "type": "string",
+              "description": "CSS content to write into the generated .css file (optional)"
+            }
+          },
+          "required": [
+            "componentName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "ng_component_update",
+        "description": "Overwrite one or more files (ts, html, css) of an existing Angular component. Only provide the files you want to change.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "componentName": {
+              "type": "string"
+            },
+            "ts": {
+              "type": "string"
+            },
+            "html": {
+              "type": "string"
+            },
+            "css": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "componentName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "ng_logs",
+        "description": "Return the last 20 lines of the Angular dev server log file.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ng_routes_get",
+        "description": "Read the current content of the routes file (app.routes.ts or app-routing.module.ts).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ng_routes_add",
+        "description": "Add a new route mapping to the routes file.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "route": {
+              "type": "string",
+              "description": "URL path (e.g. \"about\")"
+            },
+            "componentName": {
+              "type": "string",
+              "description": "Component class name (e.g. \"AboutComponent\")"
+            }
+          },
+          "required": [
+            "route",
+            "componentName"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "ng_serve_start",
+        "description": "Start the Angular dev server (ng serve) on the specified port (default 4200). Output is streamed to a log file readable via ng_logs.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "integer",
+              "description": "Port number (default: 4200)"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      {
+        "name": "ng_serve_stop",
+        "description": "Stop the running Angular dev server.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "name": "ng_serve_status",
+        "description": "Check whether the Angular dev server is running. Returns PID, log file path, and recent log lines if running.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    ],
+    "onboardedAt": "2026-12-17T15:21:07.603Z"
   }
 ]

@@ -81,7 +81,7 @@
     .log-empty { color: var(--muted); padding: 20px 0; text-align: center; }
 
     /* ── Table view ── */
-    #logTable { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+    #logTable { width: 100%; min-width: 780px; table-layout: auto; border-collapse: collapse; font-size: 12px; }
     #logTable th, #logTable td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
     #logTable th { background: var(--panel); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; z-index: 1; }
     #logTable th:nth-child(1) { width: 210px; }
@@ -90,7 +90,7 @@
     #logTable th:nth-child(3) { width: 130px; }
     #logTable th:nth-child(4) { width: 160px; }
     #logTable td { font-family: monospace; vertical-align: middle; }
-    .log-table-wrap { height: 480px; overflow-y: auto; background: #0d1424; border-radius: 8px; }
+    .log-table-wrap { height: 480px; overflow-y: auto; overflow-x: auto; background: #0d1424; border-radius: 8px; }
 
     /* ── Buttons ── */
     button { border: 0; border-radius: 7px; padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 13px; transition: opacity .15s; }
@@ -127,6 +127,20 @@
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
     * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
+    /* ── Three viz popup ── */
+    #vizOverlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.85); flex-direction: column; }
+    #vizOverlay.open { display: flex; }
+    #vizPopup { display: flex; flex-direction: column; width: 100%; height: 100%; background: #090f1d; }
+    #vizPopupHead { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    #vizPopupHead span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    #vizPopupHead small { font-size: 11px; color: var(--muted); }
+    #vizWrap { position: relative; flex: 1; background: #0a1120; overflow-y: auto; }
+    #vizCanvas { width: 100%; display: block; }
+    #vizLoading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); background: #0a1120; pointer-events: none; }
+    .viz-label { color: var(--text); font-size: 12px; font-family: Inter, system-ui, sans-serif; font-weight: 600; pointer-events: none; white-space: nowrap; padding: 3px 8px; background: rgba(17,24,39,.85); border: 1px solid var(--line); border-radius: 6px; }
+    .viz-label.user { color: var(--accent); border-color: var(--accent); }
+    .viz-label.agent { color: var(--green); border-color: #166534; }
+
     /* ── Spinner ── */
     @keyframes spin { to { transform: rotate(360deg); } }
     .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
@@ -141,6 +155,7 @@
       <span style="color:var(--muted);font-weight:400;font-size:13px">· port 3029</span>
     </h1>
     <div class="header-actions">
+      <button class="btn-primary btn-sm" onclick="openViz()">⬡ Call Graph</button>
       <button class="btn-secondary btn-sm" onclick="refresh()">↺ Refresh</button>
       <button class="btn-danger btn-sm" onclick="openShutdownDialog()">Shut Down</button>
     </div>
@@ -155,6 +170,8 @@
       <div class="stat"><div class="stat-label">Active sessions</div><div class="stat-value yellow" id="statSessions">—</div></div>
       <div class="stat"><div class="stat-label">Log entries</div><div class="stat-value blue" id="statLogEntries">—</div></div>
     </div>
+
+    <!-- Viz -->
 
     <!-- Log -->
     <div class="card">
@@ -193,6 +210,23 @@
       </div>
     </div>
   </main>
+</div>
+
+<!-- Viz fullscreen popup -->
+<div id="vizOverlay">
+  <div id="vizPopup">
+    <div id="vizPopupHead">
+      <div style="display:flex;align-items:center;gap:14px">
+        <span>Agent call graph</span>
+        <small>line count = calls per agent</small>
+      </div>
+      <button class="btn-secondary btn-sm" onclick="closeViz()">✕ Close</button>
+    </div>
+    <div id="vizWrap">
+      <canvas id="vizCanvas"></canvas>
+      <div id="vizLoading"><span class="spinner"></span>Loading…</div>
+    </div>
+  </div>
 </div>
 
 <!-- Shutdown confirm dialog -->
@@ -403,6 +437,7 @@ async function loadLog() {
     rawLogText = await r.text();
     logEntries = parseLogEntries(rawLogText);
     document.getElementById('statLogEntries').textContent = logEntries.length;
+    if (window.initViz && document.getElementById('vizOverlay').classList.contains('open')) window.initViz(logEntries);
     if (currentLogView === 'table') {
       renderLogTable(logEntries);
     } else {
@@ -495,9 +530,148 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
+// ── Viz popup ──
+let vizReady = false;
+function openViz() {
+  document.getElementById('vizOverlay').classList.add('open');
+  if (window.initViz) window.initViz(logEntries);
+}
+function closeViz() {
+  document.getElementById('vizOverlay').classList.remove('open');
+}
+
 // ── Boot ──
 refresh();
 setInterval(refresh, 8000);
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const MIN_CANVAS_H = 340;
+const PX_PER_AGENT = 64;
+
+let renderer, labelRenderer, scene, camera, animating = false;
+
+function initThree() {
+  const canvas = document.getElementById('vizCanvas');
+  const wrap   = document.getElementById('vizWrap');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  labelRenderer = new CSS2DRenderer();
+  labelRenderer.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;';
+  wrap.appendChild(labelRenderer.domElement);
+  scene  = new THREE.Scene();
+  camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+  camera.position.z = 10;
+}
+
+function resize(H) {
+  const wrap   = document.getElementById('vizWrap');
+  const canvas = document.getElementById('vizCanvas');
+  const W = wrap.clientWidth;
+  const actualH = H || wrap.clientHeight || window.innerHeight - 57;
+  canvas.style.height = actualH + 'px';
+  renderer.setSize(W, actualH, false);
+  labelRenderer.setSize(W, actualH);
+  const aspect = W / actualH;
+  camera.left = -aspect; camera.right = aspect;
+  camera.top = 1; camera.bottom = -1;
+  camera.updateProjectionMatrix();
+  return { aspect };
+}
+
+function makeLabel(text, cls) {
+  const div = document.createElement('div');
+  div.className = 'viz-label ' + cls;
+  div.textContent = text;
+  return new CSS2DObject(div);
+}
+
+function buildViz(entries) {
+  scene.clear();
+  const callCounts = {};
+  for (const e of entries) {
+    if (e.kind === 'Call') callCounts[e.agentId] = (callCounts[e.agentId] || 0) + 1;
+  }
+  const agents = Object.keys(callCounts);
+  document.getElementById('vizLoading').style.display = 'none';
+  if (!agents.length) return;
+
+  const wrap = document.getElementById('vizWrap');
+  const popupBodyH = wrap.clientHeight || (window.innerHeight - 57);
+  const canvasH = Math.max(popupBodyH, MIN_CANVAS_H + (agents.length - 4) * PX_PER_AGENT);
+  const { aspect } = resize(canvasH);
+
+  const userX  = -aspect * 0.62;
+  const agentX =  aspect * 0.62;
+  const rangeY = 1.6;
+  const step   = agents.length > 1 ? rangeY / (agents.length - 1) : 0;
+  const startY = agents.length > 1 ? rangeY / 2 : 0;
+
+  const userMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.038, 32),
+    new THREE.MeshBasicMaterial({ color: 0x3b82f6 })
+  );
+  userMesh.position.set(userX, 0, 0);
+  scene.add(userMesh);
+  const userLbl = makeLabel('User', 'user');
+  userLbl.position.set(0, -0.075, 0);
+  userMesh.add(userLbl);
+
+  agents.forEach((agentId, i) => {
+    const count = callCounts[agentId];
+    const ay = startY - i * step;
+    const mesh = new THREE.Mesh(
+      new THREE.CircleGeometry(0.033, 32),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e })
+    );
+    mesh.position.set(agentX, ay, 0);
+    scene.add(mesh);
+    const lbl = makeLabel(`${agentId} (${count})`, 'agent');
+    lbl.position.set(0, -0.07, 0);
+    mesh.add(lbl);
+
+    const spread  = Math.min(0.014 * (count - 1), 0.09);
+    const offsets = count === 1
+      ? [0]
+      : Array.from({ length: count }, (_, k) => -spread / 2 + k * (spread / (count - 1)));
+    offsets.forEach((off, li) => {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(userX + 0.045, off * 0.25, 0),
+        new THREE.Vector3((userX + agentX) / 2, ay / 2 + off * 1.8, 0),
+        new THREE.Vector3(agentX - 0.04, ay + off * 0.25, 0)
+      );
+      const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(60));
+      const hue = 0.58 - (li / Math.max(count - 1, 1)) * 0.18;
+      const mat = new THREE.LineBasicMaterial({
+        color: new THREE.Color().setHSL(hue, 0.85, 0.58),
+        transparent: true,
+        opacity: count > 1 ? 0.5 + 0.5 / count : 0.9
+      });
+      scene.add(new THREE.Line(geo, mat));
+    });
+  });
+}
+
+function animate() {
+  if (!animating) return;
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+window.initViz = function(entries) {
+  if (!renderer) {
+    initThree();
+    animating = true;
+    animate();
+  }
+  buildViz(entries);
+};
 </script>
 </body>
 </html>

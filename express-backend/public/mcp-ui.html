@@ -82,13 +82,14 @@
 
     /* ── Table view ── */
     #logTable { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
-    #logTable th, #logTable td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    #logTable th, #logTable td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
     #logTable th { background: var(--panel); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; position: sticky; top: 0; z-index: 1; }
-    #logTable th:nth-child(1) { width: 190px; }
+    #logTable th:nth-child(1) { width: 210px; }
     #logTable th:nth-child(2) { width: 80px; }
+    #logTable td:nth-child(1) { white-space: nowrap; }
     #logTable th:nth-child(3) { width: 130px; }
     #logTable th:nth-child(4) { width: 160px; }
-    #logTable td { white-space: pre-wrap; word-break: break-word; font-family: monospace; }
+    #logTable td { font-family: monospace; vertical-align: middle; }
     .log-table-wrap { height: 480px; overflow-y: auto; background: #0d1424; border-radius: 8px; }
 
     /* ── Buttons ── */
@@ -118,6 +119,13 @@
     .view-toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
     .view-toggle button { border-radius: 0; border: 0; background: transparent; color: var(--muted); padding: 6px 12px; font-size: 12px; }
     .view-toggle button.active { background: var(--accent); color: white; }
+
+    /* ── Scrollbars ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
     /* ── Spinner ── */
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -373,7 +381,7 @@ function renderLogTable(entries) {
       <td class="${kindClass}">${esc(e.kind)}</td>
       <td>${esc(e.agentId)}<br><span style="color:var(--muted)">${esc(e.toolName)}</span>${dur}</td>
       <td style="color:var(--muted)">${esc(e.callId)}</td>
-      <td>${esc(prettyPayload(e.payload))}</td>
+      <td><div style="max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-word">${esc(prettyPayload(e.payload))}</div></td>
     </tr>`;
   }).join('');
 }

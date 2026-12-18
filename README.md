@@ -45,6 +45,8 @@ Exposes agent tools at `http://localhost:3029/mcp` for Kiro IDE, VS Code integra
 
 For the agent interaction logs there is also a dashboard at http://localhost:3029/
 <img width="1700" height="845" alt="image" src="https://github.com/user-attachments/assets/ea910e8c-a379-4920-8c53-4697a98e9df3" />
+There's even a /files path that shows all the files in the public directory as it is this location where all the artifacts like java/node projects are created by the agents:
+<img width="1700" height="845" alt="image" src="https://github.com/user-attachments/assets/285ca2b9-1fb9-4370-bc89-b07589314393" />
 
 #### Check health of all login modes
 ```bash

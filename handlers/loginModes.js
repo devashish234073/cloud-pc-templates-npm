@@ -218,7 +218,7 @@ async function resolveLoginMode(mode) {
     return {
       ...loginMode,
       port: UNIFIED_BACKEND.port,
-      healthPath: `${routeId === 'ollamaoffline' ? '/ollamaoffline' : `/${routeId}`}/health`,
+      healthPath:`/${routeId}/health`,
       modelsPath: `/${routeId}/v1/models`,
       chatPath: `/${routeId}/v1/chat/completions`,
       unified: true,

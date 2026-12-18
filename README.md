@@ -3,7 +3,7 @@
 CLI tool for managing cloud PC configurations and AI operations.
 
 SDK: [cloud-pc-templates-sdk](https://www.npmjs.com/package/cloud-pc-templates-sdk)  
-🎬 Tutorial(OLD): [Watch on YouTube](https://www.youtube.com/watch?v=XMF0K9R2rD0)
+Tutorial(OLD): [Watch on YouTube](https://www.youtube.com/watch?v=XMF0K9R2rD0)
 
 ---
 
@@ -34,11 +34,17 @@ npx cloud-pc-templates ai login runBackend
 ```
 UI available at `http://localhost:3000`. When running, all login and chat commands route through it instead of separate proxy ports.
 
+<img width="1529" height="845" alt="image" src="https://github.com/user-attachments/assets/917d6f9a-b038-49ee-b9dd-52b096edbca3" />
+This also has option to see all the llm interaction logs and a button to shutdown
+
 #### Start the MCP agents server (port 3029)
 ```bash
 npx cloud-pc-templates ai login runMCPAgents
 ```
 Exposes agent tools at `http://localhost:3029/mcp` for Kiro IDE, VS Code integrations see .vscode and .kiro folders.
+
+For the agent interaction logs there is also a dashboard at http://localhost:3029/
+<img width="1700" height="845" alt="image" src="https://github.com/user-attachments/assets/ea910e8c-a379-4920-8c53-4697a98e9df3" />
 
 #### Check health of all login modes
 ```bash

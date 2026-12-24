@@ -35,14 +35,6 @@ const commandTree = {
             description: 'Start the unified Express backend',
             handler: startBackendServer
           },
-          runMCPAgents: {
-            description: 'Start the MCP agents server',
-            handler: startMCPAgents
-          },
-          stopMCPAgents: {
-            description: 'Stop the MCP agents server',
-            handler: stopMCPAgents
-          },
           loginMode: {
             description: 'Specify login mode',
             subcommands: buildLoginModeSubcommands()
@@ -81,8 +73,6 @@ function help() {
   console.log('AI Commands:');
   console.log('  npx cloud-pc-templates ai login health');
   console.log('  npx cloud-pc-templates ai login runBackend');
-  console.log('  npx cloud-pc-templates ai login runMCPAgents');
-  console.log('  npx cloud-pc-templates ai login stopMCPAgents');
   getLoginModes().forEach((loginMode) => {
     console.log(`  npx cloud-pc-templates ai login loginMode ${loginMode.mode}`);
   });
@@ -95,9 +85,9 @@ function help() {
   console.log('  npx cloud-pc-templates ai agents startAllOn android               Download and start all agents (Termux/Android)');
   console.log('  npx cloud-pc-templates ai agents startAllOn docker                Start all agents via Docker container');
   console.log('  npx cloud-pc-templates ai agents startVectorDb                    Download and start the VectorDB server');
+  console.log('  npx cloud-pc-templates ai agents runMCPAgents                     Start the MCP agents server');
+  console.log('  npx cloud-pc-templates ai agents stopMCPAgents                    Stop the MCP agents server');
   console.log('  npx cloud-pc-templates ai login runBackend                               Run the AI service');
-  console.log('  npx cloud-pc-templates ai login runMCPAgents                            Start the MCP agents server');
-  console.log('  npx cloud-pc-templates ai login stopMCPAgents                           Stop the MCP agents server');
 }
 
 function buildLoginModeSubcommands() {
@@ -138,12 +128,14 @@ async function aiLogin(mode) {
 // AI Agents function
 async function aiAgents(remainingArgs) {
   if (!remainingArgs || remainingArgs.length === 0) {
-    console.log('Usage: npx cloud-pc-templates ai agents <list|startAllOn|startVectorDb|agent-name>');
+    console.log('Usage: npx cloud-pc-templates ai agents <list|startAllOn|startVectorDb|runMCPAgents|stopMCPAgents|agent-name>');
     console.log('  list                   List all available agents');
     console.log('  startAllOn linux         Download and start all agents (Linux)');
     console.log('  startAllOn android       Download and start all agents (Termux/Android)');
     console.log('  startAllOn docker        Start all agents via Docker container');
     console.log('  startVectorDb            Download and start the VectorDB server');
+    console.log('  runMCPAgents             Start the MCP agents server');
+    console.log('  stopMCPAgents            Stop the MCP agents server');
     console.log('  "agent-name"           Show details for a specific agent');
     return;
   }
@@ -156,6 +148,10 @@ async function aiAgents(remainingArgs) {
     await startAllOnAgents(remainingArgs[1]);
   } else if (subcommand === 'startvectordb') {
     await startVectorDb();
+  } else if (subcommand === 'runmcpagents') {
+    await startMCPAgents();
+  } else if (subcommand === 'stopmcpagents') {
+    await stopMCPAgents();
   } else {
     await getAgentDetails(remainingArgs[0]);
   }

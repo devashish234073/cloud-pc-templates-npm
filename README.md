@@ -39,7 +39,7 @@ This also has option to see all the llm interaction logs and a button to shutdow
 
 #### Start the MCP agents server (port 3029)
 ```bash
-npx cloud-pc-templates ai login runMCPAgents
+npx cloud-pc-templates ai agents runMCPAgents
 ```
 Exposes agent tools at `http://localhost:3029/mcp` for Kiro IDE, VS Code integrations see .vscode and .kiro folders.
 
@@ -100,6 +100,8 @@ Type `quit`, `exit`, `bye`, or `done` to end a session.
 npx cloud-pc-templates ai agents list               # list all agents
 npx cloud-pc-templates ai agents "<agent-id>"       # agent details
 npx cloud-pc-templates ai agents startAllOn <platform>
+npx cloud-pc-templates ai agents runMCPAgents       # start MCP agents server
+npx cloud-pc-templates ai agents stopMCPAgents      # stop MCP agents server
 ```
 
 | Platform | Description |
